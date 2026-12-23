@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#050305" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <title>Happy Birthday Thành Đạt 🎂</title>
 <style>
   :root{
@@ -44,11 +47,6 @@
     padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));
     text-align:center;
   }
-  .squiggle{position:absolute;top:22%;width:clamp(26px,7vw,56px);height:38%;opacity:.95;animation:floaty 3.6s ease-in-out infinite}
-  .squiggle.left{left:0}
-  .squiggle.right{right:0;animation-delay:-1.8s}
-  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-
   .title{position:relative;z-index:2;margin-bottom:2vh;line-height:1.05}
   .title .l1,.title .l2{display:block;font-weight:900;letter-spacing:-.5px;text-shadow:0 6px 26px rgba(0,0,0,.6)}
   .title .l1{font-size:clamp(34px,9vw,60px);color:#fff}
@@ -72,11 +70,34 @@
   @keyframes smokeRise{0%{transform:translateY(0);opacity:.75}100%{transform:translateY(-46px);opacity:0}}
 
   /* Bóng bay */
-  .balloon{position:absolute;z-index:2;pointer-events:none;animation:bob 4s ease-in-out infinite}
+  .balloon{position:absolute;z-index:2;cursor:pointer;animation:bob 4s ease-in-out infinite;transition:filter .2s}
+  .balloon:hover{filter:drop-shadow(0 0 10px rgba(255,255,255,.6)) brightness(1.12)}
   .balloon.b1{left:1%;top:24%;width:clamp(34px,10vw,52px);animation-delay:0s}
   .balloon.b2{right:2%;top:12%;width:clamp(40px,12vw,62px);animation-delay:-1.4s}
   .balloon.b3{right:5%;bottom:8%;width:clamp(34px,10vw,52px);animation-delay:-2.6s}
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+  .balloon.pop{animation:balloonPop .28s ease-out forwards;pointer-events:none}
+  @keyframes balloonPop{
+    0%{transform:scale(1);opacity:1}
+    45%{transform:scale(1.35);opacity:1}
+    100%{transform:scale(.1);opacity:0}
+  }
+  .pop-piece{
+    position:absolute;z-index:25;pointer-events:none;border-radius:50%;
+    animation:popShard .65s ease-out forwards;
+  }
+  @keyframes popShard{
+    0%{opacity:1;transform:translate(0,0) scale(1)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}
+  }
+  .pop-ring{
+    position:absolute;z-index:24;width:24px;height:24px;border:3px solid #fff;border-radius:50%;
+    pointer-events:none;transform:translate(-50%,-50%);animation:popRing .45s ease-out forwards;
+  }
+  @keyframes popRing{
+    0%{opacity:.95;transform:translate(-50%,-50%) scale(.4)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}
+  }
 
   /* Pháo giấy rơi */
   .confetti-piece{position:absolute;top:-30px;width:9px;height:14px;border-radius:2px;opacity:.9;animation:confettiFall linear infinite}
@@ -96,10 +117,10 @@
   .wish{position:relative;z-index:3;margin-top:1vh;font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic}
   .wish .line1{font-size:clamp(30px,8.5vw,52px);color:#fff;text-shadow:0 0 12px rgba(255,255,255,.45),0 3px 18px rgba(0,0,0,.7)}
   .wish .name{
-    font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic;
+    font-family:"Pacifico","Segoe Script",cursive;font-style:normal;font-weight:400;
     font-size:clamp(32px,9.5vw,58px);color:var(--yellow);
     text-shadow:0 0 18px rgba(255,226,52,.65),0 3px 20px rgba(0,0,0,.7);
-    margin-top:-2px;
+    margin-top:2px;letter-spacing:1px;
   }
   .hint{
     margin-top:2.2vh;font-size:clamp(12px,3.4vw,14px);color:#ffd9a8;letter-spacing:.4px;
@@ -136,9 +157,6 @@
 <canvas id="confetti"></canvas>
 
 <main class="wrap">
-  <svg class="squiggle left" viewBox="0 0 60 100" fill="none"><path d="M40 4 C10 20 50 34 20 50 C50 66 10 80 40 96" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
-  <svg class="squiggle right" viewBox="0 0 60 100" fill="none"><path d="M20 4 C50 20 10 34 40 50 C10 66 50 80 20 96" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
-
   <div class="title">
     <span class="l1">Happy</span>
     <span class="l2">Birthday <span class="cake-word">Cake</span></span>
@@ -147,10 +165,10 @@
   <div class="stage">
     <div class="cake-glow"></div>
 
-    <!-- Bóng bay -->
-    <svg class="balloon b1" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#e8e8e8"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#e8e8e8"/></svg>
-    <svg class="balloon b2" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 34 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#5ec9f2"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#5ec9f2"/></svg>
-    <svg class="balloon b3" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#fff6d6"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".7"/><path d="M27 76 L33 76 L30 82 Z" fill="#fff6d6"/></svg>
+    <!-- Bóng bay (chạm để vỡ) -->
+    <svg class="balloon b1" data-color="#e8e8e8" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#e8e8e8"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#e8e8e8"/></svg>
+    <svg class="balloon b2" data-color="#5ec9f2" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 34 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#5ec9f2"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#5ec9f2"/></svg>
+    <svg class="balloon b3" data-color="#fff6d6" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#fff6d6"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".7"/><path d="M27 76 L33 76 L30 82 Z" fill="#fff6d6"/></svg>
 
     <!-- Bánh sinh nhật -->
     <svg class="cake-svg" id="cake" viewBox="0 0 320 260" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -292,6 +310,54 @@ function blow(){
 }
 $("#cake").addEventListener("click",blow);
 $("#hintBtn").addEventListener("click",blow);
+
+/* ===== Chạm vào bóng bay → vỡ ===== */
+const popLayer=document.createElement("div");
+popLayer.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden";
+document.body.appendChild(popLayer);
+
+function popBalloon(el){
+  if(el.classList.contains("pop")) return;
+  const r=el.getBoundingClientRect();
+  const cx=r.left+r.width*0.5, cy=r.top+r.height*0.36;
+  const color=el.dataset.color||"#fff";
+
+  // Hiệu ứng tự vỡ của bóng
+  el.classList.add("pop");
+
+  // Vòng tròn xung kích
+  const ring=document.createElement("span");
+  ring.className="pop-ring";
+  ring.style.left=cx+"px";
+  ring.style.top=cy+"px";
+  ring.style.borderColor=color;
+  popLayer.appendChild(ring);
+  setTimeout(()=>ring.remove(),500);
+
+  // Mảnh vỡ bay tỏa ra
+  for(let i=0;i<14;i++){
+    const a=Math.random()*Math.PI*2, dist=28+Math.random()*55;
+    const s=document.createElement("span");
+    s.className="pop-piece";
+    const size=4+Math.random()*7;
+    s.style.width=size+"px"; s.style.height=size+"px";
+    s.style.left=(cx-size/2)+"px"; s.style.top=(cy-size/2)+"px";
+    s.style.background=color;
+    s.style.setProperty("--dx",Math.cos(a)*dist+"px");
+    s.style.setProperty("--dy",Math.sin(a)*dist+"px");
+    s.style.animationDelay=(Math.random()*.05)+"s";
+    popLayer.appendChild(s);
+    setTimeout(()=>s.remove(),750);
+  }
+  burst(28);
+
+  // Tự hiện lại sau 2.5s để có thể bấm tiếp
+  setTimeout(()=>{
+    el.classList.remove("pop");
+    el.style.animation="none"; void el.offsetWidth; el.style.animation="";
+  },2500);
+}
+document.querySelectorAll(".balloon").forEach(b=>b.addEventListener("click",()=>popBalloon(b)));
 </script>
 </body>
 </html>
