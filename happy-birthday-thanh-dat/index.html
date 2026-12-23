@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#050305" />
+<title>Happy Birthday Thành Đạt 🎂</title>
+<style>
+  :root{
+    --red:#ff1e2d;
+    --red-deep:#c80010;
+    --yellow:#ffe234;
+    --white:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100%;height:100%;height:100dvh;overflow:hidden;
+    background:#050305;color:var(--white);
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  /* ===== Nền đen + sóng đỏ ===== */
+  .bg-waves{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .bg-waves svg{position:absolute;left:0;width:100%;display:block}
+  .bg-waves .top{top:-2px;height:20vh;min-height:110px}
+  .bg-waves .bottom{bottom:-2px;height:20vh;min-height:110px}
+  .glow{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 70% 22% at 50% 0%,rgba(255,20,40,.85),transparent 75%),
+      radial-gradient(ellipse 70% 22% at 50% 100%,rgba(255,20,40,.85),transparent 75%),
+      radial-gradient(circle at 50% 50%,rgba(255,140,30,.16),transparent 45%);
+    animation:glowPulse 4s ease-in-out infinite alternate;
+  }
+  @keyframes glowPulse{from{opacity:.82}to{opacity:1}}
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:1}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
+
+  /* ===== Khung nội dung ===== */
+  .wrap{
+    position:relative;z-index:3;width:100%;height:100%;height:100dvh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));
+    text-align:center;
+  }
+  .squiggle{position:absolute;top:22%;width:clamp(26px,7vw,56px);height:38%;opacity:.95;animation:floaty 3.6s ease-in-out infinite}
+  .squiggle.left{left:0}
+  .squiggle.right{right:0;animation-delay:-1.8s}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+  .title{position:relative;z-index:2;margin-bottom:2vh;line-height:1.05}
+  .title .l1,.title .l2{display:block;font-weight:900;letter-spacing:-.5px;text-shadow:0 6px 26px rgba(0,0,0,.6)}
+  .title .l1{font-size:clamp(34px,9vw,60px);color:#fff}
+  .title .l2{font-size:clamp(40px,11vw,72px);color:var(--yellow)}
+  .title .l2 .cake-word{color:#fff}
+
+  /* ===== Sân khấu bánh ===== */
+  .stage{position:relative;width:min(100%,520px);flex:0 1 auto;display:flex;align-items:center;justify-content:center}
+  .cake-glow{
+    position:absolute;width:78%;height:52%;bottom:6%;left:11%;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(255,170,40,.75),rgba(255,110,20,.28) 50%,transparent 75%);
+    filter:blur(22px);animation:glowPulse 2.6s ease-in-out infinite alternate;
+  }
+  .cake-svg{position:relative;width:min(86%,330px);height:auto;cursor:pointer;animation:cakeFloat 3.4s ease-in-out infinite;filter:drop-shadow(0 12px 18px rgba(0,0,0,.6))}
+  @keyframes cakeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker .32s ease-in-out infinite alternate}
+  @keyframes flicker{from{transform:scale(1) rotate(-4deg);opacity:.9}to{transform:scale(1.18) rotate(4deg);opacity:1}}
+  .flame.out{opacity:0;animation:none}
+  .smoke{opacity:0;transition:opacity .5s}
+  .smoke.show{opacity:.8;animation:smokeRise 2.6s ease-out forwards}
+  @keyframes smokeRise{0%{transform:translateY(0);opacity:.75}100%{transform:translateY(-46px);opacity:0}}
+
+  /* Bóng bay */
+  .balloon{position:absolute;z-index:2;pointer-events:none;animation:bob 4s ease-in-out infinite}
+  .balloon.b1{left:1%;top:24%;width:clamp(34px,10vw,52px);animation-delay:0s}
+  .balloon.b2{right:2%;top:12%;width:clamp(40px,12vw,62px);animation-delay:-1.4s}
+  .balloon.b3{right:5%;bottom:8%;width:clamp(34px,10vw,52px);animation-delay:-2.6s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+
+  /* Pháo giấy rơi */
+  .confetti-piece{position:absolute;top:-30px;width:9px;height:14px;border-radius:2px;opacity:.9;animation:confettiFall linear infinite}
+  @keyframes confettiFall{
+    0%{transform:translateY(-40px) rotate(0deg);opacity:0}
+    8%{opacity:.95}
+    92%{opacity:.9}
+    100%{transform:translateY(115vh) rotate(720deg);opacity:0}
+  }
+
+  /* Sao vàng lấp lánh */
+  .sparkles{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  .spark{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffd24a;box-shadow:0 0 8px 2px #ffae00;animation:twinkle linear infinite}
+  @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.5)}}
+
+  /* ===== Chữ chúc ===== */
+  .wish{position:relative;z-index:3;margin-top:1vh;font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic}
+  .wish .line1{font-size:clamp(30px,8.5vw,52px);color:#fff;text-shadow:0 0 12px rgba(255,255,255,.45),0 3px 18px rgba(0,0,0,.7)}
+  .wish .name{
+    font-family:"Brush Script MT","Segoe Script",cursive;font-style:italic;
+    font-size:clamp(32px,9.5vw,58px);color:var(--yellow);
+    text-shadow:0 0 18px rgba(255,226,52,.65),0 3px 20px rgba(0,0,0,.7);
+    margin-top:-2px;
+  }
+  .hint{
+    margin-top:2.2vh;font-size:clamp(12px,3.4vw,14px);color:#ffd9a8;letter-spacing:.4px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,210,120,.35);
+    padding:8px 18px;border-radius:40px;cursor:pointer;transition:transform .2s;
+  }
+  .hint:hover{transform:scale(1.04)}
+  .wish-msg{
+    margin-top:1.2vh;min-height:22px;font-size:clamp(13px,3.6vw,16px);font-weight:800;color:var(--yellow);
+    text-shadow:0 0 14px rgba(255,226,52,.5);opacity:0;transition:opacity .4s;
+  }
+  .wish-msg.show{opacity:1}
+
+  @media(max-height:640px){
+    .title .l1{font-size:clamp(26px,7vw,42px)}
+    .title .l2{font-size:clamp(30px,8.5vw,52px)}
+    .cake-svg{width:min(64%,240px)}
+    .wish .line1{font-size:clamp(24px,6.5vw,38px)}
+    .wish .name{font-size:clamp(26px,7vw,42px)}
+    .hint{margin-top:1vh;padding:6px 14px}
+  }
+</style>
+</head>
+<body>
+
+<div class="glow"></div>
+<div class="bg-waves">
+  <svg class="top" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,0 L1440,0 L1440,110 C1180,215 960,55 720,130 C460,210 240,80 0,150 Z" fill="url(#gT)"/><defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff1424"/><stop offset="100%" stop-color="#d40010"/></linearGradient></defs></svg>
+  <svg class="bottom" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,220 L1440,220 L1440,80 C1200,10 980,175 720,95 C460,15 220,160 0,70 Z" fill="url(#gB)"/><defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d40010"/><stop offset="100%" stop-color="#ff1424"/></linearGradient></defs></svg>
+</div>
+<canvas id="stars"></canvas>
+<div class="sparkles" id="sparkles"></div>
+<div id="confettiFall"></div>
+<canvas id="confetti"></canvas>
+
+<main class="wrap">
+  <svg class="squiggle left" viewBox="0 0 60 100" fill="none"><path d="M40 4 C10 20 50 34 20 50 C50 66 10 80 40 96" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+  <svg class="squiggle right" viewBox="0 0 60 100" fill="none"><path d="M20 4 C50 20 10 34 40 50 C10 66 50 80 20 96" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+
+  <div class="title">
+    <span class="l1">Happy</span>
+    <span class="l2">Birthday <span class="cake-word">Cake</span></span>
+  </div>
+
+  <div class="stage">
+    <div class="cake-glow"></div>
+
+    <!-- Bóng bay -->
+    <svg class="balloon b1" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#e8e8e8"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#e8e8e8"/></svg>
+    <svg class="balloon b2" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 34 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#5ec9f2"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".6"/><path d="M27 76 L33 76 L30 82 Z" fill="#5ec9f2"/></svg>
+    <svg class="balloon b3" viewBox="0 0 60 130" fill="none"><path d="M30 92 C30 108 26 116 30 128" stroke="#fff" stroke-width="1.5" opacity=".8"/><ellipse cx="30" cy="46" rx="24" ry="30" fill="#fff6d6"/><ellipse cx="22" cy="36" rx="5" ry="10" fill="#fff" opacity=".7"/><path d="M27 76 L33 76 L30 82 Z" fill="#fff6d6"/></svg>
+
+    <!-- Bánh sinh nhật -->
+    <svg class="cake-svg" id="cake" viewBox="0 0 320 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Đĩa -->
+      <ellipse cx="160" cy="224" rx="126" ry="17" fill="#fff"/>
+      <ellipse cx="160" cy="222" rx="126" ry="14" fill="#f0f0f0"/>
+      <!-- Thân bánh (3 lớp) -->
+      <rect x="56" y="112" width="208" height="108" rx="8" fill="#e9a875"/>
+      <rect x="56" y="146" width="208" height="18" fill="#c47b4e"/>
+      <rect x="56" y="180" width="208" height="18" fill="#c47b4e"/>
+      <rect x="56" y="112" width="208" height="10" fill="#f2bd8e"/>
+      <!-- Kem chảy trên đỉnh -->
+      <path d="M52 112 C52 100 62 94 76 94 L244 94 C258 94 268 100 268 112
+               L268 128 C268 136 258 138 256 130 C254 122 250 122 248 130
+               C246 140 236 142 232 132 C228 124 224 124 222 132
+               C218 144 206 146 202 134 C198 124 192 124 190 134
+               C186 150 172 152 168 138 C164 126 156 126 152 138
+               C148 152 136 152 132 140 C128 128 122 128 118 136
+               C114 146 104 146 100 136 C96 126 90 126 88 134
+               C86 142 76 142 74 132 C72 124 64 124 62 132
+               C60 138 52 136 52 128 Z" fill="#fffaf0"/>
+      <!-- Chocolates / quả mọng trên đỉnh -->
+      <circle cx="84" cy="90" r="7" fill="#6b3a2e"/>
+      <circle cx="106" cy="86" r="6" fill="#8b2e4b"/>
+      <circle cx="212" cy="87" r="7" fill="#6b3a2e"/>
+      <circle cx="236" cy="91" r="6" fill="#8b2e4b"/>
+      <circle cx="120" cy="91" r="5" fill="#6b3a2e"/>
+      <circle cx="200" cy="91" r="5" fill="#8b2e4b"/>
+      <!-- Nến sọc -->
+      <rect x="151" y="42" width="18" height="52" rx="3" fill="#fff"/>
+      <path d="M151 48 L169 48 L169 56 L151 56 Z M151 64 L169 64 L169 72 L151 72 Z M151 80 L169 80 L169 88 L151 88 Z" fill="#ff2e4d"/>
+      <path d="M151 56 L169 56 L169 64 L151 64 Z M151 72 L169 72 L169 80 L151 80 Z" fill="#fff"/>
+      <line x1="160" y1="42" x2="160" y2="36" stroke="#333" stroke-width="2"/>
+      <!-- Ngọn lửa + hào quang -->
+      <ellipse cx="160" cy="24" rx="22" ry="26" fill="#ffb300" opacity=".55"/>
+      <ellipse cx="160" cy="24" rx="12" ry="16" fill="#ffe066" opacity=".65"/>
+      <path class="flame" d="M160 40 C148 29 153 14 160 5 C167 14 172 29 160 40 Z" fill="#ffb300"/>
+      <path class="flame" d="M160 37 C155 30 157 21 160 16 C163 21 165 30 160 37 Z" fill="#fff3a8"/>
+      <g class="smoke" id="smoke">
+        <path d="M160 30 q-9 -14 2 -26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M160 28 q9 -12 -2 -24" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="wish">
+    <div class="line1">happy birthday!</div>
+    <div class="name">Thành Đạt 🎉</div>
+  </div>
+
+  <button class="hint" id="hintBtn">👆 Chạm vào bánh để thổi nến &amp; ước điều gì đó</button>
+  <div class="wish-msg" id="wishMsg">✨ Chúc Thành Đạt tuổi mới bình an, vui vẻ và rạng rỡ! ✨</div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+
+/* ===== Sao lấp lánh ===== */
+(function stars(){
+  const c=$("#stars"),x=c.getContext("2d");let arr=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;arr=Array.from({length:80},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.6+.4,p:Math.random()*6.28,s:Math.random()*.02+.008}));}
+  resize();addEventListener("resize",resize);
+  (function draw(){x.clearRect(0,0,c.width,c.height);arr.forEach(a=>{a.p+=a.s;x.globalAlpha=.2+.6*(.5+.5*Math.sin(a.p));x.fillStyle="#fff5c0";x.beginPath();x.arc(a.x,a.y,a.r,0,6.28);x.fill();});x.globalAlpha=1;requestAnimationFrame(draw);})();
+})();
+
+/* ===== Đốm sáng vàng quanh bánh ===== */
+(function sparkles(){
+  const box=$("#sparkles");
+  for(let i=0;i<42;i++){
+    const s=document.createElement("span");
+    s.className="spark";
+    s.style.left=(5+Math.random()*90)+"%";
+    s.style.top=(38+Math.random()*54)+"%";
+    const d=1+Math.random()*2.4;
+    s.style.animationDuration=d+"s";
+    s.style.animationDelay=(-Math.random()*d)+"s";
+    s.style.transform="scale("+(0.8+Math.random()*1.2)+")";
+    box.appendChild(s);
+  }
+})();
+
+/* ===== Pháo giấy rơi nền ===== */
+(function confettiFall(){
+  const box=$("#confettiFall"),colors=["#ff2e4d","#ffe234","#5ec9f2","#7fd1b9","#ff8ac6","#fff"];
+  for(let i=0;i<26;i++){
+    const p=document.createElement("span");
+    p.className="confetti-piece";
+    p.style.left=Math.random()*100+"%";
+    p.style.background=colors[i%colors.length];
+    const d=6+Math.random()*7;
+    p.style.animationDuration=d+"s";
+    p.style.animationDelay=(-Math.random()*d)+"s";
+    p.style.width=(6+Math.random()*6)+"px";
+    p.style.height=(9+Math.random()*8)+"px";
+    box.appendChild(p);
+  }
+})();
+
+/* ===== Pháo giấy bung khi thổi nến ===== */
+const cvs=$("#confetti"),cx=cvs.getContext("2d");let pieces=[],running=false;
+function burst(n){
+  cvs.width=innerWidth;cvs.height=innerHeight;
+  const colors=["#ff2e4d","#ffe234","#5ec9f2","#7fd1b9","#ff8ac6","#fff"];
+  for(let i=0;i<n;i++) pieces.push({
+    x:innerWidth/2+(Math.random()-.5)*140,y:innerHeight/2+(Math.random()-.5)*80,
+    vx:(Math.random()-.5)*15,vy:Math.random()*-13-3,g:.32,
+    w:6+Math.random()*7,h:4+Math.random()*7,rot:Math.random()*6.28,vr:(Math.random()-.5)*.3,
+    color:colors[i%colors.length],life:120+Math.random()*60
+  });
+  if(!running) tick();
+}
+function tick(){
+  running=true;cx.clearRect(0,0,cvs.width,cvs.height);
+  pieces=pieces.filter(p=>p.life-->0&&p.y<cvs.height+30);
+  pieces.forEach(p=>{p.vx*=.99;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.min(1,p.life/40);cx.fillStyle=p.color;
+    cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore();});
+  if(pieces.length) requestAnimationFrame(tick);
+  else{running=false;cx.clearRect(0,0,cvs.width,cvs.height);}
+}
+
+/* ===== Thổi nến / thắp lại ===== */
+let blown=false;
+function blow(){
+  if(blown){
+    blown=false;
+    document.querySelectorAll(".flame").forEach(f=>f.classList.remove("out"));
+    $("#smoke").classList.remove("show");
+    $("#wishMsg").classList.remove("show");
+    $("#hintBtn").textContent="👆 Chạm vào bánh để thổi nến & ước điều gì đó";
+    return;
+  }
+  blown=true;
+  document.querySelectorAll(".flame").forEach(f=>f.classList.add("out"));
+  $("#smoke").classList.add("show");
+  $("#wishMsg").classList.add("show");
+  $("#hintBtn").textContent="🕯️ Chạm lại để thắp nến";
+  burst(130);
+}
+$("#cake").addEventListener("click",blow);
+$("#hintBtn").addEventListener("click",blow);
+</script>
+</body>
+</html>
