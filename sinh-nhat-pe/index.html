@@ -195,8 +195,8 @@ let entered = "";
   function add(x,y){
     const s=document.createElement("span");
     s.className="scallop";
-    s.style.left=(x-d/2)+"px";
-    s.style.top=(y-d/2)+"px";
+    s.style.left=(x/size*100)+"%";
+    s.style.top=(y/size*100)+"%";
     box.appendChild(s);
   }
 })();
