@@ -41,3 +41,113 @@ html,body{
 .ctrl:hover{background:rgba(32,42,62,.78);border-color:rgba(255,224,160,.6)}
 .ctrl:active{transform:scale(.92)}
 .ctrl:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
+
+/* ============================================================
+   BỔ SUNG: Nút mở thiệp + Màn hình Lá thư cây thông ASCII
+   ============================================================ */
+.open-card-btn{
+  position:fixed;left:max(16px,env(safe-area-inset-left));
+  bottom:max(16px,env(safe-area-inset-bottom));
+  z-index:12;cursor:pointer;
+  padding:10px 16px;border-radius:999px;
+  border:1px solid rgba(255,224,160,.35);
+  background:rgba(20,32,46,.72);color:#ffe3a8;
+  font-size:13px;font-weight:700;letter-spacing:.2px;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+  /* Ẩn lúc đầu, chỉ hiện sau khi chú mèo chạy hết hiệu ứng */
+  opacity:0;pointer-events:none;
+  transform:translateY(14px) scale(.96);
+  transition:opacity .6s ease,transform .6s cubic-bezier(.22,1,.36,1),background .2s,border-color .2s;
+}
+.open-card-btn.show{opacity:1;pointer-events:auto;transform:none}
+.open-card-btn.show{animation:cardBtnGlow 2.4s ease-in-out 1.4s infinite}
+@keyframes cardBtnGlow{
+  0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 0 rgba(255,224,160,0)}
+  50%{box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 8px rgba(255,224,160,.18)}
+}
+.open-card-btn:hover{background:rgba(38,54,74,.85);border-color:rgba(255,224,160,.7)}
+.open-card-btn:active{transform:scale(.96)}
+.open-card-btn:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
+
+/* Lớp phủ toàn màn hình */
+.card-view{
+  position:fixed;inset:0;z-index:50;
+  display:none;
+  background:#173d31;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
+          max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+  overflow-y:auto;
+}
+.card-view.show{display:flex;align-items:center;justify-content:center}
+
+.card-panel{
+  width:100%;max-width:1080px;margin:auto;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:clamp(18px,3vw,40px);align-items:center;
+}
+
+/* Cột trái: cây thông ASCII */
+.tree-col{
+  position:relative;
+  width:100%;height:min(74vh,620px);min-height:360px;
+  border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#1f5443 0%,#173d31 55%,#0f2b22 100%);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.35),0 18px 40px rgba(0,0,0,.28);
+}
+#treeScene,#treeGlow{
+  position:absolute;inset:0;display:block;
+  width:100%;height:100%;
+}
+#treeScene{z-index:1}
+#treeGlow{
+  z-index:2;pointer-events:none;
+  mix-blend-mode:screen;
+  filter:blur(6px) saturate(1.3);
+  -webkit-filter:blur(6px) saturate(1.3);
+}
+
+/* Cột phải: lá thư giấy kem */
+.letter-col{
+  display:flex;flex-direction:column;align-items:stretch;gap:18px;
+}
+.letter-paper{
+  background:#fffdf5;color:#b0283d;
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;
+  border-radius:14px;
+  padding:clamp(24px,3.4vw,42px);
+  box-shadow:0 18px 44px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.12);
+  border:1px solid rgba(176,40,61,.14);
+  position:relative;
+}
+.letter-paper::before{
+  content:"";position:absolute;inset:9px;border-radius:8px;
+  border:1px solid rgba(176,40,61,.22);pointer-events:none;
+}
+.letter-title{
+  font-size:clamp(20px,2.4vw,27px);font-weight:700;
+  margin-bottom:18px;letter-spacing:.3px;
+}
+.letter-body{
+  font-size:clamp(15px,1.5vw,18px);line-height:1.75;
+  margin:0;
+}
+.back-cat-btn{
+  align-self:flex-start;cursor:pointer;
+  padding:10px 20px;border-radius:999px;
+  border:1px solid rgba(255,253,245,.35);
+  background:rgba(255,253,245,.12);color:#fffdf5;
+  font-size:14px;font-weight:600;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  transition:background .2s,transform .15s;
+}
+.back-cat-btn:hover{background:rgba(255,253,245,.22)}
+.back-cat-btn:active{transform:scale(.96)}
+.back-cat-btn:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
+
+/* Responsive: xếp dọc gọn trên điện thoại */
+@media (max-width:780px){
+  .card-panel{grid-template-columns:1fr;gap:20px}
+  .tree-col{height:min(48vh,420px);min-height:280px}
+  .letter-col{gap:14px}
+}
