@@ -2,7 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,11 +27,14 @@ html,
 body {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: #000;
     font-family: 'Montserrat', sans-serif;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 /* =========================================================
@@ -133,15 +137,26 @@ body {
 
     width: 100%;
     height: 100vh;
+    height: 100dvh;
 
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: safe center;
+
+    padding:
+        max(16px, env(safe-area-inset-top))
+        14px
+        max(16px, env(safe-area-inset-bottom));
+
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 
     text-align: center;
 
     font-family: 'Montserrat', sans-serif;
 }
+
+
 
 /* =========================================================
    PHONG BÌ
@@ -393,6 +408,10 @@ body {
     position: absolute;
 
     width: 100%;
+    max-width: 720px;
+    max-height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 
     padding: 20px;
 
@@ -513,6 +532,7 @@ body {
 #buttons {
 
     display: flex;
+    flex-wrap: wrap;
 
     justify-content: center;
 
@@ -1169,6 +1189,121 @@ body {
 
 }
 
+
+/* =========================================================
+   MOBILE BỔ TRỢ (điện thoại màn hình nhỏ / thấp)
+========================================================= */
+
+@keyframes numberInMobile {
+    from { opacity: 0; transform: scale(1.5); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 600px) {
+
+    #countdown {
+        animation-name: numberInMobile;
+    }
+
+    /* Bỏ blur nặng trong khi đếm để máy yếu không giật */
+    @keyframes numberIn {
+        from { opacity: 0; transform: scale(1.5); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+
+    #line1,
+    #line2 {
+        letter-spacing: 1px;
+        overflow-wrap: anywhere;
+    }
+
+    #buttons {
+        gap: 10px;
+        margin-top: 26px;
+    }
+
+    .answer {
+        min-width: 120px;
+        width: auto;
+        min-height: 54px;
+        height: auto;
+        padding: 12px 18px;
+        touch-action: manipulation;
+    }
+
+    #next-btn {
+        max-width: 100%;
+        white-space: normal;
+        height: auto;
+        min-height: 54px;
+        padding: 12px 20px;
+        line-height: 1.3;
+    }
+
+    #result {
+        margin-top: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    #letter-container {
+        max-height: 82vh;
+        max-height: 82dvh;
+    }
+}
+
+/* Màn hình thấp (điện thoại ngang / máy nhỏ) */
+@media (max-height: 640px) {
+
+    .envelope {
+        transform: rotate(-6deg) scale(.82);
+    }
+
+    .click-hint {
+        margin-top: 16px;
+        font-size: 14px;
+    }
+
+    #countdown {
+        font-size: clamp(80px, 22vh, 150px);
+    }
+
+    #line1 {
+        font-size: clamp(26px, 6vh, 44px);
+    }
+
+    #line2 {
+        margin-top: 10px;
+        font-size: clamp(18px, 4.5vh, 32px);
+    }
+
+    #buttons,
+    #result,
+    #next-btn {
+        margin-top: 16px;
+    }
+
+    .answer {
+        height: 52px;
+        font-size: 18px;
+    }
+
+    #letter-container {
+        max-height: 88vh;
+        max-height: 88dvh;
+        padding: 18px 18px;
+    }
+
+    .letter-title {
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+
+    .letter-content {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+}
+
 </style>
 </head>
 
@@ -1268,38 +1403,10 @@ body {
     ====================================================== -->
 
     <div id="letter-container">
-    <p>
-        Nhi không biết sau này chúng mình sẽ đi cùng nhau được bao xa,
-        nhưng Nhi mong mỗi ngày có em bên cạnh đều sẽ là một ngày thật vui.
-        Mình cùng nhau kể cho nhau nghe những chuyện nhỏ xíu trong ngày,
-        cùng cười vì những điều ngốc nghếch, cùng nắm tay nhau đi qua những
-        ngày vui, và nếu có những ngày không vui thì cũng đừng vội buông tay nhau nhé.
-    </p>
 
-    <p>
-        Cảm ơn em vì đã xuất hiện trong cuộc đời Nhi theo một cách thật đặc biệt.
-        Từ hôm nay, Nhi có thêm một người để thương, để chờ, để nhớ và để cùng
-        nhau viết tiếp những câu chuyện thật đẹp. Mong rằng sau này khi nhìn lại,
-        chúng mình sẽ mỉm cười vì đã từng chọn nhau giữa rất nhiều người ngoài kia.
-    </p>
-
-    <p>
-        Nhi không hứa sẽ là người hoàn hảo, nhưng Nhi hứa sẽ luôn cố gắng
-        dịu dàng với em, chân thành với em và trân trọng em bằng tất cả những
-        gì Nhi có.
-    </p>
-</div>
-
-<div class="letter-footer">
-    Chỉ mong đến sau cùng <br>
-    người đứng đó vẫn là chúng ta 💕<br>
-    <span>- Yến Nhi -</span>
-</div>
-=======
         <div class="letter-title">
             Gửi Hoàng Oanh ❤️
         </div>
-
 
         <div class="letter-content">
 
@@ -1311,7 +1418,6 @@ body {
                 một câu trả lời, mà là một điều rất đỗi
                 dịu dàng mà Nhi sẽ luôn trân trọng.
             </p>
-
 
             <p>
                 Nhi không biết sau này chúng mình sẽ đi
@@ -1326,7 +1432,6 @@ body {
                 tay nhau nhé.
             </p>
 
-
             <p>
                 Cảm ơn em vì đã xuất hiện trong cuộc đời
                 Nhi theo một cách thật đặc biệt.
@@ -1338,7 +1443,6 @@ body {
                 nhiều người ngoài kia.
             </p>
 
-
             <p>
                 Nhi không hứa sẽ là người hoàn hảo,
                 nhưng Nhi hứa sẽ luôn cố gắng dịu dàng
@@ -1348,19 +1452,12 @@ body {
 
         </div>
 
-
         <div class="letter-footer">
-
             Chỉ mong đến sau cùng
             <br>
-
             người đứng đó vẫn là chúng ta 💕
             <br>
-
-            <span>
-                - Yến Nhi -
-            </span>
-
+            <span>- Yến Nhi -</span>
         </div>
 
     </div>
@@ -1407,16 +1504,16 @@ const isMobile =
 */
 
 const COLUMN_COUNT =
-    isMobile ? 42 : 105;
+    isMobile ? 24 : 80;
 
 const COLUMN_INTERVAL =
-    isMobile ? 420 : 220;
+    isMobile ? 700 : 260;
 
 const MIN_LENGTH =
-    isMobile ? 20 : 35;
+    isMobile ? 14 : 30;
 
 const MAX_LENGTH =
-    isMobile ? 42 : 75;
+    isMobile ? 28 : 65;
 
 
 /* ============================================================
@@ -1777,6 +1874,8 @@ envelopeWrapper.addEventListener(
 
             bgMusic.volume =
                 0.8;
+            bgMusic.playsInline =
+                true;
 
             bgMusic
                 .play()
