@@ -1001,3 +1001,184 @@ requestAnimationFrame(loop);
     }
   };
 })();
+
+/* ============================================================
+   BỔ SUNG: Nhạc Giáng sinh "Jingle Bells" (Web Audio API)
+   Hộp nhạc + bass ấm + hợp âm đệm + chuông xe trượt tuyết
+   Không cần file ngoài · lặp liền mạch · nút 🎵/🔇 bật tắt
+   ============================================================ */
+(function(){
+  "use strict";
+  const btn = document.getElementById("musicBtn");
+  if(!btn) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC){ btn.style.display = "none"; return; }
+
+  const BPM = 112;
+  const EIGHTH = 30 / BPM;                 // thời lượng 1 móc đơn (giây)
+  const C4 = 60, D4 = 62, E4 = 64, F4 = 65, G4 = 67;
+  const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  /* Giai điệu Jingle Bells: mỗi phần tử = [nốt MIDI | null, số móc đơn] */
+  const MELODY = [
+    [E4,2],[E4,2],[E4,2],[null,2],
+    [E4,2],[E4,2],[E4,2],[null,2],
+    [E4,1],[G4,1],[C4,1],[D4,1],[E4,4],
+    [F4,2],[F4,2],[F4,2],[F4,2],
+    [F4,2],[E4,2],[E4,2],[E4,2],
+    [E4,2],[D4,2],[D4,2],[E4,2],
+    [D4,2],[G4,2],[null,4],
+    [E4,2],[E4,2],[E4,2],[null,2],
+    [E4,2],[E4,2],[E4,2],[null,2],
+    [E4,1],[G4,1],[C4,1],[D4,1],[E4,4],
+    [F4,2],[F4,2],[F4,2],[F4,2],
+    [F4,2],[E4,2],[E4,2],[E4,2],
+    [G4,2],[G4,2],[F4,2],[D4,2],
+    [C4,4],[null,4]
+  ];
+  /* Hợp âm mỗi ô nhịp (14 ô nhịp) */
+  const CHORDS = ["C","C","C","F","C","G","G","C","C","C","F","C","G","C"];
+  const CHORD_NOTES = {
+    C: { bass: 48, triad: [60, 64, 67] },
+    F: { bass: 53, triad: [65, 69, 72] },
+    G: { bass: 55, triad: [67, 71, 74] }
+  };
+
+  /* Dựng timeline theo từng móc đơn */
+  let totalSteps = 0;
+  for(const [, d] of MELODY) totalSteps += d;
+  const melAt = new Array(totalSteps).fill(null);
+  const durAt = new Array(totalSteps).fill(0);
+  {
+    let s = 0;
+    for(const [m, d] of MELODY){
+      if(m !== null){ melAt[s] = m; durAt[s] = d; }
+      s += d;
+    }
+  }
+
+  let ac = null, master = null, noiseBuf = null;
+  let playing = false, timer = null, step = 0, nextT = 0;
+
+  function init(){
+    ac = new AC();
+    master = ac.createGain();
+    master.gain.value = 0.32;
+    const lp = ac.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 5200;
+    master.connect(lp); lp.connect(ac.destination);
+    // Buffer nhiễu trắng cho chuông xe trượt tuyết
+    const len = Math.floor(ac.sampleRate * 0.12);
+    noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for(let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  }
+
+  function tone(freq, t, dur, vol, type){
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.08, dur));
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + Math.max(0.1, dur) + 0.03);
+  }
+
+  /* Nốt hộp nhạc: sine chính + bồi âm bát giác + lấp lánh */
+  function musicBox(midi, t, dur){
+    const f = midiToHz(midi);
+    tone(f, t, dur, 0.5, "sine");
+    tone(f * 2, t, dur * 0.7, 0.14, "sine");
+    tone(f * 3, t, dur * 0.45, 0.05, "triangle");
+  }
+
+  function bass(midi, t, dur){
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "triangle"; o.frequency.value = midiToHz(midi);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.34, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.2, dur));
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + Math.max(0.25, dur) + 0.05);
+  }
+
+  function pad(freqs, t, dur){
+    for(const m of freqs){
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = midiToHz(m);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.085, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+
+  function sleighBell(t, accent){
+    if(!noiseBuf) return;
+    const src = ac.createBufferSource(); src.buffer = noiseBuf;
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5200;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.11 : 0.055, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    src.connect(hp); hp.connect(g); g.connect(master);
+    src.start(t); src.stop(t + 0.12);
+  }
+
+  function scheduleStep(s, t){
+    const e = EIGHTH;
+    const bar = Math.floor(s / 8) % CHORDS.length;
+    const chord = CHORD_NOTES[CHORDS[bar]];
+
+    if(melAt[s] !== null) musicBox(melAt[s], t, durAt[s] * e * 0.92);
+    if(s % 8 === 0) bass(chord.bass, t, e * 3.6);
+    else if(s % 8 === 4) bass(chord.bass + 7, t, e * 3.2);
+    if(s % 8 === 0) pad(chord.triad, t, e * 7.6);
+    sleighBell(t, s % 4 === 0);
+  }
+
+  function tick(){
+    if(!playing) return;
+    while(nextT < ac.currentTime + 0.25){
+      scheduleStep(step, nextT);
+      step = (step + 1) % totalSteps;
+      nextT += EIGHTH;
+    }
+  }
+
+  function startMusic(){
+    if(!ac) init();
+    if(ac.state === "suspended") ac.resume();
+    if(playing) return;
+    playing = true;
+    step = 0;
+    nextT = ac.currentTime + 0.06;
+    clearInterval(timer);
+    timer = setInterval(tick, 50);
+    tick();
+    btn.textContent = "🎵";
+    btn.classList.add("music-on");
+    btn.setAttribute("aria-pressed", "true");
+    btn.title = "Tắt nhạc Giáng sinh";
+    btn.setAttribute("aria-label", "Tắt nhạc Giáng sinh");
+  }
+
+  function stopMusic(){
+    playing = false;
+    clearInterval(timer); timer = null;
+    if(ac && ac.state === "running") ac.suspend();
+    btn.textContent = "🔇";
+    btn.classList.remove("music-on");
+    btn.setAttribute("aria-pressed", "false");
+    btn.title = "Bật nhạc Giáng sinh";
+    btn.setAttribute("aria-label", "Bật nhạc Giáng sinh");
+  }
+
+  btn.addEventListener("click", () => { playing ? stopMusic() : startMusic(); });
+
+  /* Tự phát nhạc khi bấm mở quà (cử chỉ người dùng hợp lệ cho autoplay) */
+  const openBtn = document.getElementById("openCardBtn");
+  if(openBtn) openBtn.addEventListener("click", () => { if(!playing) startMusic(); });
+})();
