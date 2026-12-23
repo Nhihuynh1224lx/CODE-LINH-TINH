@@ -4,247 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sweetest Birthday Gift 🎂</title>
-<style>
-  :root{
-    --red:#ff1e2d;
-    --red-deep:#b80012;
-    --yellow:#ffe234;
-    --pink:#ffb3c8;
-    --pink-soft:#ffe3ec;
-    --rose:#8f3d57;
-    --rose-dark:#4d1c2e;
-    --white:#fff;
-    --ink:#2a1420;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html,body{min-height:100%;font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
-  body{
-    background:#070407;
-    color:var(--white);
-    overflow-x:hidden;
-    position:relative;
-  }
-  /* ===== Nền đen + sóng đỏ giống reel ===== */
-  .bg-waves{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-  .bg-waves svg{position:absolute;left:0;width:100%;display:block}
-  .bg-waves .top{top:-2px;height:22vh;min-height:130px}
-  .bg-waves .bottom{bottom:-2px;height:22vh;min-height:130px}
-  .bg-glow{
-    position:fixed;inset:0;pointer-events:none;z-index:0;
-    background:
-      radial-gradient(ellipse 70% 26% at 50% 0%,rgba(255,20,40,.85),transparent 75%),
-      radial-gradient(ellipse 70% 26% at 50% 100%,rgba(255,20,40,.85),transparent 75%),
-      radial-gradient(circle at 22% 52%,rgba(255,60,90,.12),transparent 42%),
-      radial-gradient(circle at 78% 52%,rgba(255,60,90,.12),transparent 42%);
-    animation:glowPulse 5s ease-in-out infinite alternate;
-  }
-  @keyframes glowPulse{from{opacity:.82}to{opacity:1}}
-  #stars{position:fixed;inset:0;pointer-events:none;z-index:1}
-  .hearts-layer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-  .float-heart{
-    position:absolute;font-size:20px;opacity:.85;
-    filter:drop-shadow(0 0 8px rgba(255,80,130,.9));
-    animation:floatUp linear infinite,heartBeat 1.6s ease-in-out infinite;
-  }
-  @keyframes floatUp{
-    0%{transform:translateY(0) rotate(-8deg);opacity:0}
-    12%{opacity:.95}
-    88%{opacity:.9}
-    100%{transform:translateY(-110vh) rotate(12deg);opacity:0}
-  }
-  @keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
-
-  .wrap{position:relative;z-index:3;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(90px,13vh,150px) 20px clamp(90px,13vh,150px)}
-  .screen{width:100%;max-width:920px;display:none;animation:screenIn .7s cubic-bezier(.2,.9,.3,1.2)}
-  .screen.active{display:flex;flex-direction:column;align-items:center}
-  @keyframes screenIn{from{opacity:0;transform:scale(.94) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
-
-  /* ===== Tiêu đề ===== */
-  .title-block{text-align:center;margin-bottom:clamp(20px,3.5vh,34px);position:relative;width:100%}
-  .title-pill{
-    display:inline-block;background:linear-gradient(180deg,#ff3644,#e60012);
-    color:#fff;font-size:clamp(30px,6vw,50px);font-weight:900;letter-spacing:.5px;
-    padding:2px 38px 6px;border-radius:60px;line-height:1.15;
-    box-shadow:0 8px 30px rgba(255,20,40,.55),inset 0 2px 0 rgba(255,255,255,.35);
-  }
-  .title-main{
-    display:flex;align-items:center;justify-content:center;gap:16px;margin-top:2px;
-  }
-  .title-main h1{
-    font-size:clamp(38px,7.4vw,66px);font-weight:900;letter-spacing:-1px;line-height:1.08;
-    text-shadow:0 6px 28px rgba(0,0,0,.55);
-  }
-  .title-main h1 .yellow{color:var(--yellow);text-shadow:0 0 24px rgba(255,226,52,.45)}
-  .squiggle{width:clamp(28px,6vw,60px);height:90px;flex:none;opacity:.95}
-  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  .squiggle{animation:floaty 3.4s ease-in-out infinite}
-  .squiggle.right{animation-delay:-1.7s}
-
-  /* ===== Sân khấu 2 cột ===== */
-  .stage{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,46px);align-items:center;width:100%;justify-items:center}
-  .bunny-col,.lock-col{width:100%;display:flex;flex-direction:column;align-items:center}
-
-  /* Khung ảnh viền bông */
-  .frame-wrap{position:relative;width:min(100%,290px);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
-  .frame-glow{
-    position:absolute;inset:-10px;border-radius:38px;
-    background:radial-gradient(circle,rgba(255,170,60,.75),rgba(255,90,120,.35) 55%,transparent 75%);
-    filter:blur(20px);animation:glowPulse 2.8s ease-in-out infinite alternate;
-  }
-  .scallops{position:absolute;inset:0}
-  .scallop{
-    position:absolute;width:30px;height:30px;border-radius:50%;
-    background:linear-gradient(145deg,#ffc2d4,#ff9fbe);
-    box-shadow:inset 0 2px 3px rgba(255,255,255,.65);
-  }
-  .frame-body{
-    position:absolute;inset:14px;border-radius:26px;
-    background:linear-gradient(155deg,#fff0f4,#ffdce8 65%,#ffc8da);
-    box-shadow:0 0 0 3px #ff9ab8,0 10px 35px rgba(255,90,140,.35);
-    display:flex;align-items:center;justify-content:center;overflow:hidden;
-  }
-  .frame-body::before{
-    content:"";position:absolute;inset:10px;border:2px dashed #ff9ebd;border-radius:18px;pointer-events:none;
-  }
-  .frame-sparkle{position:absolute;color:#ffd54a;font-size:16px;filter:drop-shadow(0 0 6px #ffbe2e);animation:twinkle 2s ease-in-out infinite}
-  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
-  .bunny{width:86%;height:86%;animation:bunnyBob 3.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(160,60,90,.15))}
-  @keyframes bunnyBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
-  .mini-heart{position:absolute;font-size:22px;filter:drop-shadow(0 0 8px rgba(255,60,120,.9));animation:popHeart 2.6s ease-in-out infinite}
-  @keyframes popHeart{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
-
-  .special-pill{
-    margin-top:22px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
-    background:linear-gradient(180deg,#fff8fa,#ffe9f0);color:#7a2340;font-weight:800;font-size:14px;
-    padding:10px 22px;border-radius:40px;border:2px solid #ffb6cc;
-    box-shadow:0 6px 22px rgba(255,80,130,.3);
-    transition:transform .2s,box-shadow .2s;
-  }
-  .special-pill:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 10px 28px rgba(255,80,130,.5)}
-
-  /* Thẻ khóa mật mã */
-  .lock-card{
-    width:min(100%,310px);border-radius:28px;padding:24px 22px 22px;
-    background:linear-gradient(160deg,rgba(168,78,105,.92),rgba(92,34,56,.96));
-    border:2px solid rgba(255,186,210,.55);
-    box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 38px rgba(255,90,140,.28),inset 0 1px 0 rgba(255,255,255,.28);
-    backdrop-filter:blur(8px);text-align:center;
-  }
-  .lock-card.shake{animation:shake .45s ease}
-  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
-  .lock-card.unlocked{animation:unlockPop .65s cubic-bezier(.2,1.3,.4,1)}
-  @keyframes unlockPop{0%{transform:scale(1)}45%{transform:scale(1.08);box-shadow:0 0 80px rgba(255,220,90,.85)}100%{transform:scale(.9);opacity:0}}
-  .access-badge{
-    display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1.4px;
-    text-transform:uppercase;color:#ffdde8;background:rgba(255,255,255,.14);
-    padding:6px 14px;border-radius:30px;border:1px solid rgba(255,255,255,.22);
-  }
-  .lock-card h2{font-size:23px;font-weight:900;margin:14px 0 4px;letter-spacing:-.3px}
-  .lock-card .sub{font-size:13px;color:#ffd9e4;margin-bottom:16px}
-  .slots{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
-  .slot{
-    width:48px;height:52px;border-radius:14px;background:rgba(255,255,255,.12);
-    border:2px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;
-    font-size:24px;font-weight:900;color:#fff;transition:.2s;
-  }
-  .slot.filled{background:rgba(255,190,80,.18);border-color:#ffc44d;box-shadow:0 0 16px rgba(255,190,60,.55);color:#ffe27a}
-  .slot.active{border-color:#ffb84d;box-shadow:0 0 14px rgba(255,180,60,.6)}
-  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .key{
-    height:48px;border:none;border-radius:14px;cursor:pointer;
-    background:linear-gradient(180deg,#fff,#ffeef3);color:#5a2036;
-    font-size:20px;font-weight:800;box-shadow:0 4px 0 rgba(80,20,40,.35),0 6px 12px rgba(0,0,0,.2);
-    transition:transform .1s,box-shadow .1s;
-  }
-  .key:hover{background:#fff}
-  .key:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(80,20,40,.35)}
-  .key.enter{
-    background:linear-gradient(180deg,#ff6d9b,#e62e6b);color:#fff;font-size:22px;
-    box-shadow:0 4px 0 rgba(120,10,50,.45),0 6px 14px rgba(230,46,107,.45);
-  }
-  .hint{font-size:12px;color:#ffc8d8;margin-top:14px;min-height:18px}
-  .hint.error{color:#ffd43b;font-weight:700;animation:shake .4s}
-
-  /* ===== Màn hình bất ngờ ===== */
-  .surprise-head{text-align:center;margin-bottom:18px}
-  .surprise-pill{
-    display:inline-block;background:linear-gradient(180deg,#ff3644,#e60012);color:#fff;
-    font-size:13px;font-weight:900;letter-spacing:1.8px;text-transform:uppercase;
-    padding:7px 22px;border-radius:40px;box-shadow:0 6px 20px rgba(255,20,40,.5);
-  }
-  .surprise-title{
-    font-size:clamp(34px,6.5vw,58px);font-weight:900;margin-top:10px;line-height:1.12;
-    background:linear-gradient(90deg,#ffe234,#ff9ec4,#ffe234);background-size:200% auto;
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    animation:shine 4s linear infinite;
-  }
-  @keyframes shine{to{background-position:200% center}}
-  .surprise-sub{font-size:15px;color:#ffd9e4;margin-top:6px}
-
-  .cake-card{
-    margin:12px 0 22px;padding:18px 26px 14px;border-radius:26px;text-align:center;
-    background:linear-gradient(160deg,rgba(168,78,105,.85),rgba(77,28,46,.92));
-    border:2px solid rgba(255,186,210,.45);box-shadow:0 16px 44px rgba(0,0,0,.45),0 0 32px rgba(255,90,140,.22);
-  }
-  .cake-svg{width:min(100%,270px);height:auto;cursor:pointer;transition:transform .2s}
-  .cake-svg:hover{transform:scale(1.04)}
-  .flame{transform-origin:center bottom;animation:flicker .35s ease-in-out infinite alternate}
-  .flame:nth-of-type(2){animation-delay:-.1s}
-  .flame:nth-of-type(3){animation-delay:-.22s}
-  .flame:nth-of-type(4){animation-delay:-.15s}
-  .flame:nth-of-type(5){animation-delay:-.3s}
-  @keyframes flicker{from{transform:scale(1) rotate(-3deg);opacity:.92}to{transform:scale(1.16) rotate(3deg);opacity:1}}
-  .flame.out{opacity:0;animation:none}
-  .smoke{opacity:0;transition:opacity .5s}
-  .smoke.show{opacity:.75;animation:smokeRise 2.4s ease-out forwards}
-  @keyframes smokeRise{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-38px);opacity:0}}
-  .cake-hint{font-size:13px;color:#ffd9e4;margin-top:6px}
-  .wish-txt{font-size:16px;font-weight:800;color:#ffe234;margin-top:8px;min-height:22px;text-shadow:0 0 14px rgba(255,226,52,.4)}
-
-  .letter-card{
-    width:min(100%,620px);border-radius:24px;padding:26px 28px;
-    background:linear-gradient(155deg,#fff7fa,#ffe6ef);color:var(--ink);
-    border:2px solid #ffb3c8;box-shadow:0 16px 44px rgba(0,0,0,.4);
-    position:relative;overflow:hidden;
-  }
-  .letter-card::before{
-    content:"💌";position:absolute;right:18px;top:14px;font-size:30px;opacity:.85;
-  }
-  .letter-card h3{font-size:20px;color:#a32250;margin-bottom:10px}
-  .letter-card p{font-size:15px;line-height:1.75;margin-bottom:10px;white-space:pre-line}
-  .letter-card .sign{text-align:right;font-weight:800;color:#a32250;margin-top:14px}
-
-  .gift-area{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:14px}
-  .gift-box{font-size:70px;cursor:pointer;line-height:1;filter:drop-shadow(0 10px 18px rgba(255,60,120,.45));transition:transform .25s}
-  .gift-box:hover{transform:scale(1.1) rotate(-5deg)}
-  .gift-box.open{animation:giftBounce .7s ease}
-  @keyframes giftBounce{0%,100%{transform:scale(1)}30%{transform:scale(1.25) rotate(8deg)}60%{transform:scale(.95) rotate(-6deg)}}
-  .btn{
-    border:none;cursor:pointer;font-weight:800;font-size:14px;padding:12px 24px;border-radius:40px;
-    background:linear-gradient(180deg,#ff6d9b,#e62e6b);color:#fff;
-    box-shadow:0 5px 0 rgba(120,10,50,.45),0 8px 20px rgba(230,46,107,.4);
-    transition:transform .1s;
-  }
-  .btn:active{transform:translateY(3px)}
-  .btn.soft{background:linear-gradient(180deg,#fff,#ffe9f0);color:#7a2340;box-shadow:0 4px 0 rgba(120,40,70,.25)}
-  .wish-list{display:none;list-style:none;margin-top:8px;text-align:left;max-width:520px;width:100%}
-  .wish-list.show{display:block;animation:screenIn .6s ease}
-  .wish-list li{
-    background:rgba(255,255,255,.1);border:1px solid rgba(255,190,215,.35);
-    padding:11px 16px;border-radius:14px;margin-bottom:9px;font-size:14px;line-height:1.5;
-  }
-  .toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px}
-
-  #confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
-
-  @media(max-width:720px){
-    .stage{grid-template-columns:1fr;gap:28px}
-    .frame-wrap{width:min(78vw,260px)}
-    .squiggle{height:60px}
-    .wrap{padding-top:120px;padding-bottom:120px}
-    .letter-card{padding:22px 18px}
-  }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Pacifico&family=Playfair+Display:ital,wght@0,700;1,600;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -262,12 +25,14 @@
 <main class="wrap">
   <section class="screen active" id="lockScreen">
     <div class="title-block">
+      <div class="eyebrow">Dành riêng cho Pe</div>
       <div class="title-pill">Sweetest</div>
       <div class="title-main">
         <svg class="squiggle" viewBox="0 0 60 100" fill="none"><path d="M40 4 C10 20 50 34 20 50 C50 66 10 80 40 96" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
         <h1><span class="yellow">Birthday</span> Gift</h1>
         <svg class="squiggle right" viewBox="0 0 60 100" fill="none"><path d="M20 4 C50 20 10 34 40 50 C10 66 50 80 20 96" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
       </div>
+      <span class="title-name">Happy Birthday, Pe! 🎀</span>
     </div>
 
     <div class="stage">
@@ -395,6 +160,7 @@
     </div>
 
     <div class="letter-card">
+      <span class="letter-seal" aria-hidden="true">P</span>
       <h3 id="letterTitle">Gửi em, người đặc biệt 💌</h3>
       <p id="letterBody"></p>
       <p class="sign" id="letterSign"></p>
@@ -423,7 +189,7 @@ const CONFIG = {
   hint: "💡 Gợi ý: một ngày rất đặc biệt 🎂",
   from: "Yến Nhi",
   letterTitle: "Gửi Pe, yêu dấu của em 💌",
-  letterBody: "Người ta hay nói thời gian trôi đi sẽ làm cũ kỹ nhiều thứ, nhưng với em, mỗi một tuổi mới của Pe lại là một trang sách đẹp đáng để nâng niu và trân trọng. Chúc mừng sinh nhật người thương của em. Mong rằng nắng của những ngày sắp tới sẽ luôn dịu dàng trên vai Pe, gió sẽ mang đi hết những muộn phiền, và em sẽ luôn có mặt ở đây - không chỉ trong những khoảnh khắc rực rỡ nhất, mà cả trong những ngày bình lặng nhất. Tuổi mới bình an, xinh đẹp và luôn rạng rỡ bên em nhé Pe.",
+  letterBody: "Người ta hay nói thời gian trôi đi sẽ làm cũ kỹ nhiều thứ, nhưng với em, mỗi một tuổi mới của Pe lại là một trang sách đẹp đáng để nâng niu và trân trọng. Chúc mừng sinh nhật người thương của em. Mong rằng nắng của những ngày sắp tới sẽ luôn dịu dàng trên vai Pe, gió sẽ mang đi hết những muộn phiền, và em sẽ luôn có mặt ở đây—không chỉ trong những khoảnh khắc rực rỡ nhất, mà cả trong những ngày bình lặng nhất. Tuổi mới bình an, xinh đẹp và luôn rạng rỡ bên em nhé Pe.",
   wishes: [
     "🎂 Chúc Pe luôn giữ được nụ cười dịu dàng, dẫu ngày nắng rực rỡ hay những chiều mưa vội.",
     "✨ Chúc mọi dự định Pe ấp ủ đều nở hoa đúng độ, bước nào cũng nhẹ nhàng và rạng rỡ.",
