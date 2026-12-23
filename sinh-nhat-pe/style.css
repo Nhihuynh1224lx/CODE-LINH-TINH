@@ -172,7 +172,8 @@ body{
 }
 .scallops{ position:absolute; inset:0 }
 .scallop{
-  position:absolute; width:30px; height:30px; border-radius:50%;
+  position:absolute; width:10.35%; height:10.35%; border-radius:50%;
+  transform:translate(-50%,-50%);
   background:linear-gradient(145deg,#ffffff,#ffd3e4);
   box-shadow:0 4px 10px rgba(214,72,124,.12);
 }
