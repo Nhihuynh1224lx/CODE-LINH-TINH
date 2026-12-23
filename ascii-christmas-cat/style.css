@@ -1,26 +1,13 @@
 /* ============================================================
-   MERRY CHRISTMAS · ASCII CAT
-   Nền đêm xanh đen chuyển sắc sâu (CSS) + hai lớp canvas:
-   #scene = ký tự ASCII (trong suốt), #glow = ánh sáng bloom
+   ASCII CHRISTMAS CAT · Nền đêm đen tuyền + hai lớp canvas
+   #scene = ký tự ASCII  ·  #glow = ánh sáng bloom
    ============================================================ */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{
   width:100%;height:100%;height:100dvh;overflow:hidden;
-  color:#fff;
+  background:#04070d;color:#fff;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   -webkit-tap-highlight-color:transparent;
-  background-color:#040913;
-  /* Nền đêm xanh đen chuyển sắc sâu — hiện rõ qua #scene trong suốt */
-  background-image:
-    radial-gradient(ellipse 95% 70% at 50% 40%, #183456 0%, #102440 38%, #09172b 72%, #050c18 100%),
-    radial-gradient(ellipse 60% 45% at 78% 18%, rgba(40,80,130,.28) 0%, rgba(0,0,0,0) 70%);
-  background-size:160% 160%, 100% 100%;
-  background-position:50% 50%, 0 0;
-  animation:nightShift 20s ease-in-out infinite alternate;
-}
-@keyframes nightShift{
-  0%{background-position:42% 46%, 0 0}
-  100%{background-position:58% 54%, 0 0}
 }
 
 #scene,#glow{
@@ -28,14 +15,15 @@ html,body{
   width:100%;height:100%;height:100dvh;
 }
 #scene{z-index:1}
-#glow{z-index:2;pointer-events:none;mix-blend-mode:screen}
-
-/* Viền mềm tạo chiều sâu điện ảnh */
-body::after{
-  content:"";position:fixed;inset:0;z-index:3;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%);
+#glow{
+  z-index:2;
+  pointer-events:none;
+  mix-blend-mode:screen;
+  filter:blur(6px) saturate(1.3);
+  -webkit-filter:blur(6px) saturate(1.3);
 }
 
+/* Hai nút tròn điều khiển ở góc dưới bên phải */
 .controls{
   position:fixed;right:max(16px,env(safe-area-inset-right));
   bottom:max(16px,env(safe-area-inset-bottom));
@@ -43,17 +31,13 @@ body::after{
 }
 .ctrl{
   width:38px;height:38px;border-radius:50%;cursor:pointer;
-  border:1px solid rgba(255,224,160,.25);
-  background:rgba(12,22,40,.55);color:#ffe3a8;
-  font-size:14px;font-weight:700;line-height:1;
+  border:1px solid rgba(255,224,160,.28);
+  background:rgba(12,18,30,.62);color:#ffe3a8;
+  font-size:16px;font-weight:700;line-height:1;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:flex;align-items:center;justify-content:center;
   transition:background .2s,transform .15s,border-color .2s;
 }
-.ctrl:hover{background:rgba(30,48,76,.72);border-color:rgba(255,224,160,.55)}
+.ctrl:hover{background:rgba(32,42,62,.78);border-color:rgba(255,224,160,.6)}
 .ctrl:active{transform:scale(.92)}
 .ctrl:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
-
-@media (prefers-reduced-motion: reduce){
-  html,body{animation:none}
-}
