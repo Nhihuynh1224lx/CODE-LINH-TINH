@@ -69,27 +69,31 @@ function pushBezier(pts, p0, p1, p2, p3, n, skipFirst = false){
   }
 }
 function buildCatOutline(){
-  const pts = [];
-  // Tai trái → đỉnh tai → chân tai trong
-  pushBezier(pts, [-17,-10], [-20,-18], [-22,-28], [-21,-32], 10);
-  pushBezier(pts, [-21,-32], [-18,-28], [-10,-23], [-6,-18], 8, true);
-  // Đỉnh đầu giữa 2 tai
-  pushBezier(pts, [-6,-18], [-2,-21], [2,-21], [6,-18], 8, true);
-  // Tai phải
-  pushBezier(pts, [6,-18], [10,-23], [18,-28], [21,-32], 8, true);
-  pushBezier(pts, [21,-32], [22,-28], [20,-18], [17,-10], 10, true);
-  // Má phải → vai phải → thân phải
-  pushBezier(pts, [17,-10], [23,-4], [23,8], [18,16], 10, true);
-  pushBezier(pts, [18,16], [21,30], [21,46], [18,56], 12, true);
-  // Đuôi cong (vòng ngoài)
-  pushBezier(pts, [18,56], [36,62], [48,44], [44,26], 14, true);
-  pushBezier(pts, [44,26], [42,16], [34,14], [30,22], 10, true);
-  // Đáy thân
-  pushBezier(pts, [18,56], [8,61], [-8,61], [-18,56], 14, true);
-  // Thân trái → má trái → về tai trái
-  pushBezier(pts, [-18,56], [-21,46], [-21,30], [-18,16], 12, true);
-  pushBezier(pts, [-18,16], [-23,8], [-23,-4], [-17,-10], 10, true);
-  return pts;
+  // TỈ LỆ CHIBI: đầu tròn LỚN, thân nhỏ gọn bên dưới
+  const body = [];
+  // Tai trái: chân ngoài → đỉnh → chân trong
+  pushBezier(body, [-22,-12], [-26,-24], [-27,-36], [-24,-40], 10);
+  pushBezier(body, [-24,-40], [-19,-33], [-12,-26], [-8,-24], 8, true);
+  // Đỉnh đầu giữa 2 tai (tròn)
+  pushBezier(body, [-8,-24], [-3,-28], [3,-28], [8,-24], 8, true);
+  // Tai phải: chân trong → đỉnh → chân ngoài
+  pushBezier(body, [8,-24], [12,-26], [19,-33], [24,-40], 8, true);
+  pushBezier(body, [24,-40], [27,-36], [26,-24], [22,-12], 10, true);
+  // Má phải tròn → cằm → nối vào thân
+  pushBezier(body, [22,-12], [30,-2], [28,14], [16,24], 12, true);
+  // Thân phải → đáy → thân trái (nhỏ gọn, hẹp hơn đầu)
+  pushBezier(body, [16,24], [21,34], [20,50], [12,56], 10, true);
+  pushBezier(body, [12,56], [5,59], [-5,59], [-12,56], 10, true);
+  pushBezier(body, [-12,56], [-20,50], [-21,34], [-16,24], 10, true);
+  // Má trái tròn → về tai trái
+  pushBezier(body, [-16,24], [-28,14], [-30,-2], [-22,-12], 12, true);
+
+  // Đuôi cong mềm mại (chỉ vẽ GĐ1, không đưa vào mặt nạ edge)
+  const tail = [];
+  pushBezier(tail, [14,52], [34,60], [46,44], [42,28], 14);
+  pushBezier(tail, [42,28], [40,20], [33,18], [30,26], 10, true);
+
+  return { body, tail, all: body.concat(tail) };
 }
 const OUTLINE = buildCatOutline();
 
@@ -110,9 +114,9 @@ function resize(){
   vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ch = Math.max(6, Math.min(9, Math.round(Math.min(W, H) / 100)));
-  cw = Math.max(4, Math.round(ch * 0.62));
-  while((W / cw) * (H / ch) > 15000){ ch += 1; cw = Math.max(4, Math.round(ch * 0.62)); }
+  ch = Math.max(5, Math.min(7, Math.round(Math.min(W, H) / 120)));
+  cw = Math.max(3, Math.round(ch * 0.58));
+  while((W / cw) * (H / ch) > 30000){ ch += 1; cw = Math.max(3, Math.round(ch * 0.58)); }
   cols = Math.ceil(W / cw); rows = Math.ceil(H / ch);
   SW = cols * SS; SH = rows * SS;
   off.width = edge.width = SW;
@@ -139,7 +143,8 @@ function withCat(target, cx, cy, breathe, fn){
 /* ---------- Giai đoạn 1 (0.0–2.6s): đốm sáng vàng vẽ theo viền Bézier ---------- */
 function drawOutlineTrace(ctx, t, cx, cy){
   const p = smooth(0.0, 2.6, t);
-  const count = Math.floor(p * OUTLINE.length);
+  const all = OUTLINE.all;
+  const count = Math.floor(p * all.length);
   outlineHead = null;
   if(count <= 0) return;
 
@@ -147,21 +152,22 @@ function drawOutlineTrace(ctx, t, cx, cy){
     target.save();
     target.strokeStyle = isEdge ? "#ffffff" : "#ffe082";
     target.fillStyle  = isEdge ? "#ffffff" : "#fff3c4";
-    target.lineWidth  = Math.max(1, (isEdge ? 1.5 : 2.0) * U);
+    target.lineWidth  = Math.max(1, (isEdge ? 1.15 : 2.0) * U);
     target.lineCap = "round"; target.lineJoin = "round";
     withCat(target, cx, cy, 1, c => {
       c.beginPath();
       for(let i = 0; i < count; i++){
-        const pt = OUTLINE[i];
-        i ? c.lineTo(X(pt.x), Y(pt.y)) : c.moveTo(X(pt.x), Y(pt.y));
+        const pt = all[i];
+        // Nhấc bút ở đoạn bắt đầu đuôi để không kẻ đường chéo qua mặt mèo
+        (i === 0 || i === OUTLINE.body.length) ? c.moveTo(X(pt.x), Y(pt.y)) : c.lineTo(X(pt.x), Y(pt.y));
       }
       c.stroke();
       // nét chấm ASCII rải dọc đường đã đi
       for(let i = 0; i < count; i += 2){
-        dot(c, OUTLINE[i].x, OUTLINE[i].y, 0.9);
+        dot(c, all[i].x, all[i].y, 0.9);
       }
       if(!isEdge){
-        const h = OUTLINE[Math.min(count, OUTLINE.length - 1)];
+        const h = all[Math.min(count, all.length - 1)];
         dot(c, h.x, h.y, 2.6); // đốm sáng vàng đầu vệt
       }
     });
@@ -170,7 +176,7 @@ function drawOutlineTrace(ctx, t, cx, cy){
   draw(ctx, false);
   draw(ectx, true);
 
-  const h = OUTLINE[Math.min(count, OUTLINE.length - 1)];
+  const h = all[Math.min(count, all.length - 1)];
   outlineHead = { x: cx + h.x * SC, y: cy + h.y * SC };
 }
 
@@ -187,7 +193,7 @@ function armState(t){
   const up = smooth(12.6, 13.5, t);
   const osc = up * 0.26 * Math.sin((t - 13.5) * 7.5);
   const angle = 0.85 + (-0.75 - 0.85) * up + osc; // từ xuống → giơ lên sang phải vẫy
-  const shx = 17, shy = 30, len = 22;
+  const shx = 15, shy = 34, len = 22;
   return { shx, shy, tx: shx + Math.cos(angle) * len, ty: shy + Math.sin(angle) * len, up };
 }
 
@@ -197,15 +203,15 @@ function drawCat(ctx, t, cx, cy, pFill, pTraceDone){
   const eyeOpen = Math.max(0.08, 1 - 0.92 * blinkAmount(t));
   const arm = armState(t);
 
-  // Giữ nét viền sắc gọn trên mặt nạ edge sau khi vẽ xong outline
+  // Giữ nét viền sắc gọn trên mặt nạ edge sau khi vẽ xong outline (chỉ thân, không tâm đuôi)
   if(pTraceDone > 0.001){
-    ectx.save(); ectx.globalAlpha = pTraceDone;
+    ectx.save(); ectx.globalAlpha = pTraceDone * 0.8;
     withCat(ectx, cx, cy, breathe, c => {
-      c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, 1.5 * U);
+      c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, 1.0 * U);
       c.lineCap = "round"; c.lineJoin = "round";
       c.beginPath();
-      for(let i = 0; i < OUTLINE.length; i++){
-        const pt = OUTLINE[i];
+      for(let i = 0; i < OUTLINE.body.length; i++){
+        const pt = OUTLINE.body[i];
         i ? c.lineTo(X(pt.x), Y(pt.y)) : c.moveTo(X(pt.x), Y(pt.y));
       }
       c.stroke();
@@ -218,101 +224,114 @@ function drawCat(ctx, t, cx, cy, pFill, pTraceDone){
   if(pFill <= 0.001) return;
   ctx.save(); ctx.globalAlpha = pFill;
   withCat(ctx, cx, cy, breathe, c => {
-    // Bộ lông xám trắng chuyển sắc mượt
-    const fur = c.createRadialGradient(X(-5), Y(-8), 2 * U, 0, Y(18), X(60));
-    fur.addColorStop(0, "#ffffff"); fur.addColorStop(0.45, "#ebe9e6");
-    fur.addColorStop(0.78, "#bcbcc2"); fur.addColorStop(1, "#7e808c");
-    c.fillStyle = fur;
+    // Bộ lông xám trắng: gradient CÓ HƯỚNG (sáng trên-trái → tối dưới-phải)
+    // để thang RAMP tạo ra khối hình có chiều sâu, không phải mảng @ đặc
+    const fur = c.createLinearGradient(X(-28), Y(-30), X(26), Y(56));
+    fur.addColorStop(0, "#ffffff"); fur.addColorStop(0.35, "#efede9");
+    fur.addColorStop(0.65, "#c2c2ca"); fur.addColorStop(1, "#848692");
 
-    // Tai + lòng tai hồng
+    // Đuôi cong mềm mại (vẽ trước thân để nối tự nhiên)
+    c.strokeStyle = "#b8b8c0"; c.lineWidth = X(8); c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(X(14), Y(52));
+    c.bezierCurveTo(X(34), Y(60), X(46), Y(44), X(42), Y(28));
+    c.stroke();
+    c.strokeStyle = "#7a7c88"; c.lineWidth = X(3);
+    c.beginPath();
+    c.moveTo(X(16), Y(52));
+    c.bezierCurveTo(X(34), Y(58), X(44), Y(44), X(42), Y(28));
+    c.stroke();
+
+    // Thân ngồi NHỎ GỌN (rõ ràng nhỏ hơn đầu → tỉ lệ chibi dễ thương)
+    c.fillStyle = fur;
+    c.beginPath(); ell(c, 0, 40, 18, 18); c.fill();
+
+    // Tai vểnh + lòng tai hồng (vẽ trước đầu để chân tai được che gọn)
     for(const s of [-1, 1]){
       c.fillStyle = fur;
       c.beginPath();
-      c.moveTo(X(s * 17), Y(-10));
-      c.quadraticCurveTo(X(s * 22), Y(-28), X(s * 21), Y(-32));
-      c.quadraticCurveTo(X(s * 12), Y(-25), X(s * 6), Y(-18));
+      c.moveTo(X(s * 22), Y(-12));
+      c.quadraticCurveTo(X(s * 27), Y(-30), X(s * 24), Y(-40));
+      c.quadraticCurveTo(X(s * 14), Y(-30), X(s * 8), Y(-24));
       c.closePath(); c.fill();
       c.fillStyle = "#f3a8be";
       c.beginPath();
-      c.moveTo(X(s * 15), Y(-14)); c.lineTo(X(s * 19), Y(-28)); c.lineTo(X(s * 9), Y(-20));
+      c.moveTo(X(s * 20), Y(-16)); c.lineTo(X(s * 23), Y(-35)); c.lineTo(X(s * 12), Y(-25));
       c.closePath(); c.fill();
     }
 
-    // Đầu & thân
+    // ĐẦU TRÒN TO (chibi)
     c.fillStyle = fur;
-    c.beginPath(); ell(c, 0, 0, 22, 20); c.fill();
-    c.beginPath(); ell(c, 0, 33, 19, 25); c.fill();
+    c.beginPath(); ell(c, 0, 0, 28, 25); c.fill();
 
     // Vằn trán chữ M (mướp xám)
-    c.strokeStyle = "#7a7a86"; c.lineWidth = Math.max(1, 2.1 * U); c.lineCap = "round";
+    c.strokeStyle = "#5f5f6c"; c.lineWidth = Math.max(1, 2.2 * U); c.lineCap = "round";
     c.beginPath();
-    c.moveTo(X(-8), Y(-16)); c.lineTo(X(-6), Y(-10)); c.lineTo(X(0), Y(-14));
-    c.lineTo(X(6), Y(-10)); c.lineTo(X(8), Y(-16));
+    c.moveTo(X(-11), Y(-19)); c.lineTo(X(-7), Y(-12)); c.lineTo(X(0), Y(-17));
+    c.lineTo(X(7), Y(-12)); c.lineTo(X(11), Y(-19));
     c.stroke();
     // Vằn má
     for(const s of [-1, 1]){
       c.lineWidth = Math.max(1, 1.3 * U);
       for(let i = 0; i < 2; i++){
         c.beginPath();
-        c.moveTo(X(s * 14), Y(2 + i * 4)); c.lineTo(X(s * 20), Y(3 + i * 4));
+        c.moveTo(X(s * 18), Y(2 + i * 4)); c.lineTo(X(s * 25), Y(3 + i * 4));
         c.stroke();
       }
     }
 
-    // Đuôi cong
-    c.strokeStyle = "#c8c8ce"; c.lineWidth = X(7); c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(X(18), Y(52));
-    c.bezierCurveTo(X(36), Y(60), X(46), Y(42), X(40), Y(24));
-    c.stroke();
-    c.strokeStyle = "#8e8f9b"; c.lineWidth = X(2.5);
-    c.stroke();
-
     // Ngực trắng
-    const chest = c.createRadialGradient(0, Y(24), 0, 0, Y(24), X(14));
+    const chest = c.createRadialGradient(0, Y(30), 0, 0, Y(30), X(14));
     chest.addColorStop(0, "#ffffff"); chest.addColorStop(1, "rgba(255,255,255,0)");
     c.fillStyle = chest;
-    c.beginPath(); ell(c, 0, 24, 13, 16); c.fill();
+    c.beginPath(); ell(c, 0, 30, 12, 14); c.fill();
 
-    // Mõm sáng
-    const muzzle = c.createRadialGradient(0, Y(9), 0, 0, Y(9), X(13));
-    muzzle.addColorStop(0, "#fffdf8"); muzzle.addColorStop(1, "rgba(255,253,248,0)");
+    // Mõm sáng (2 gò má nhô ra)
+    const muzzle = c.createRadialGradient(0, Y(11), 0, 0, Y(11), X(15));
+    muzzle.addColorStop(0, "#ffffff"); muzzle.addColorStop(1, "rgba(255,255,255,0)");
     c.fillStyle = muzzle;
-    c.beginPath(); ell(c, 0, 9, 13, 10); c.fill();
+    c.beginPath(); ell(c, 0, 11, 15, 10); c.fill();
 
-    // Râu trắng
-    c.strokeStyle = "rgba(255,255,255,.92)"; c.lineWidth = Math.max(1, 0.9 * U);
+    // Râu trắng dài mảnh
+    c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = Math.max(1, 0.9 * U);
     for(const s of [-1, 1]) for(let i = -1; i <= 1; i++){
       c.beginPath();
-      c.moveTo(X(s * 8), Y(8 + i * 2)); c.lineTo(X(s * 24), Y(5 + i * 5.5));
+      c.moveTo(X(s * 8), Y(11 + i * 1.6)); c.lineTo(X(s * 30), Y(8 + i * 6));
       c.stroke();
     }
 
-    // Mũi hồng & miệng
+    // Mũi hồng + miệng ω nhỏ
     c.fillStyle = "#f28aa6";
     c.beginPath();
-    c.moveTo(X(-3), Y(6)); c.lineTo(X(3), Y(6)); c.lineTo(X(0), Y(9.5));
+    c.moveTo(X(-3.4), Y(7)); c.lineTo(X(3.4), Y(7)); c.lineTo(X(0), Y(11));
     c.closePath(); c.fill();
+    c.strokeStyle = "#9a7a84"; c.lineWidth = Math.max(1, 0.8 * U);
+    c.beginPath();
+    c.moveTo(X(0), Y(11)); c.quadraticCurveTo(X(-3.5), Y(15), X(-6), Y(12));
+    c.moveTo(X(0), Y(11)); c.quadraticCurveTo(X(3.5), Y(15), X(6), Y(12));
+    c.stroke();
 
-    // Mắt xanh ngọc phát sáng
+    // Mắt xanh ngọc LỚN, có viền tối & đốm sáng → biểu cảm rõ
     for(const s of [-1, 1]){
-      const ex = s * 9, ey = -2;
-      c.fillStyle = "#5ef0a8";
-      c.beginPath(); ell(c, ex, ey, 3.9, 4.4 * eyeOpen); c.fill();
-      c.fillStyle = "#0a3324";
-      c.beginPath(); ell(c, ex, ey, 1.3, 3.2 * eyeOpen); c.fill();
+      const ex = s * 12, ey = -3;
+      c.fillStyle = "#16362c";
+      c.beginPath(); ell(c, ex, ey, 6.2, 6.8 * eyeOpen); c.fill();
+      c.fillStyle = "#63f5ad";
+      c.beginPath(); ell(c, ex, ey, 5.1, 5.7 * eyeOpen); c.fill();
+      c.fillStyle = "#092c1e";
+      c.beginPath(); ell(c, ex, ey, 1.7, 4.3 * eyeOpen); c.fill();
       c.fillStyle = "#ffffff";
-      if(eyeOpen > 0.3) dot(c, ex - 1.1, ey - 1.3, 0.95);
+      if(eyeOpen > 0.3) dot(c, ex - 1.7, ey - 2.0, 1.5);
     }
 
-    // Nơ đỏ dưới cằm
+    // Nơ đỏ dưới cằm (2 cánh + nút giữa)
     c.fillStyle = "#e5324f";
     c.beginPath();
-    c.moveTo(X(-2), Y(18)); c.lineTo(X(-13), Y(13)); c.lineTo(X(-13), Y(23)); c.closePath(); c.fill();
+    c.moveTo(X(-1), Y(24)); c.lineTo(X(-14), Y(19)); c.lineTo(X(-14), Y(30)); c.closePath(); c.fill();
     c.beginPath();
-    c.moveTo(X(2), Y(18)); c.lineTo(X(13), Y(13)); c.lineTo(X(13), Y(23)); c.closePath(); c.fill();
-    c.fillStyle = "#ff6b85";
-    c.beginPath(); ell(c, 0, 18, 3.4, 3.4); c.fill();
+    c.moveTo(X(1), Y(24)); c.lineTo(X(14), Y(19)); c.lineTo(X(14), Y(30)); c.closePath(); c.fill();
+    c.fillStyle = "#ff7a92";
+    c.beginPath(); ell(c, 0, 24, 4, 4); c.fill();
 
     // Cánh tay trước (giơ lên vẫy ở GĐ6)
     c.strokeStyle = "#dcdce2"; c.lineWidth = X(7); c.lineCap = "round";
@@ -431,14 +450,17 @@ function drawBubble(ctx, t, cx, cy){
   const second = t >= 12.6;
   const label = second ? "merry meowmas!" : "meow!";
   const pop = second ? easeOutBack(p2) : easeOutBack(p1);
-  const u = SU(), bx = (cx + 36 * SC) * u, by = (cy - 22 * SC) * u;
+  const u = SU();
   ctx.save();
-  ctx.globalAlpha = clamp(pop, 0, 1);
-  ctx.translate(bx, by);
-  ctx.scale(clamp(pop, 0.01, 1.3), clamp(pop, 0.01, 1.3));
   ctx.font = `700 ${5.6 * u}px "Segoe UI", sans-serif`;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const bw = ctx.measureText(label).width + 11 * u, bh = 12 * u;
+  // Đặt bong bóng bên trên-đầu mèo, kẹp trong khung để không cắt ở màn hình hẹp
+  const bx = clamp((cx + 34 * SC) * u, bw / 2 + 8, W - bw / 2 - 8);
+  const by = (cy - 34 * SC) * u;
+  ctx.globalAlpha = clamp(pop, 0, 1);
+  ctx.translate(bx, by);
+  ctx.scale(clamp(pop, 0.01, 1.3), clamp(pop, 0.01, 1.3));
   ctx.fillStyle = "#ffffff";
   roundRectBuf(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fill();
   ctx.beginPath();
@@ -506,8 +528,8 @@ function renderGlow(t){
   // Ánh mắt xanh ngọc (GĐ2+)
   if(pFill > 0){
     const boost = 0.35 + 0.22 * blinkAmount(t);
-    bloom(cx - 9 * SC, cy - 2 * SC, 10 * SC, `rgba(94,240,168,${boost * pFill})`);
-    bloom(cx + 9 * SC, cy - 2 * SC, 10 * SC, `rgba(94,240,168,${boost * pFill})`);
+    bloom(cx - 12 * SC, cy - 3 * SC, 12 * SC, `rgba(94,240,168,${boost * pFill})`);
+    bloom(cx + 12 * SC, cy - 3 * SC, 12 * SC, `rgba(94,240,168,${boost * pFill})`);
   }
   // Ngôi sao & dây đèn cây thông (GĐ3+)
   if(pBg > 0){
@@ -556,7 +578,7 @@ function renderFrame(t){
   for(let j = 0; j < rows; j++) for(let i = 0; i < cols; i++){
     const k = j * cols + i, l = L[k];
     let c;
-    if(E[k] > 0.35){
+    if(E[k] > 0.55){
       const a = (i > 0 ? E[k - 1] : 0) - (i < cols - 1 ? E[k + 1] : 0);
       const b = (j > 0 ? E[k - cols] : 0) - (j < rows - 1 ? E[k + cols] : 0);
       c = EDGE[Math.floor(((Math.atan2(b, a) + Math.PI) / Math.PI) * 4) % 4];
