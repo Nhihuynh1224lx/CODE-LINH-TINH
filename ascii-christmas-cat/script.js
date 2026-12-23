@@ -449,24 +449,25 @@ function drawBubble(ctx, t, cx, cy){
   ctx.restore();
 }
 
-/* ---------- Giai đoạn 5 (9.8–12.2s): "Merry" rồi "Christmas" góc trên trái ---------- */
+/* ---------- Giai đoạn 5 (9.8–12.2s): "Merry" rồi "Christmas" dạng ASCII art ---------- */
+/* Vẽ vào buffer off để đi qua RAMP/EDGE → chữ được tạo bởi ký tự ASCII,
+   vẫn giữ dáng serif in nghiêng màu vàng ấm, đồng nhất với toàn bộ thiệp */
 function drawTitle(ctx, t){
-  const u = SU();
-  const f = Math.min(12, (DW - 34) / 7.2); // co giãn theo chiều rộng, không cắt chữ
+  // Kích thước tính bằng pixel buffer: đủ lớn (~14–16 hàng ký tự) để đọc rõ dạng ASCII
+  const F = Math.min(20, (SW - X(10) - 12 * U * AX) / (9 * 0.66 * AX));
   const draw = (label, y, p) => {
     if(p <= 0.001) return;
     const float = (1 - p) * 4;
     ctx.save(); ctx.globalAlpha = p;
-    ctx.translate(14 * u, (y + float) * u);
+    ctx.translate(X(10), Y(y + float));
+    ctx.scale(AX, 1); // bù co giãn glyph do ô ký tự
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = `italic 900 ${f * u}px Georgia, "Times New Roman", serif`;
-    ctx.lineWidth = Math.max(1, 0.16 * f * u); ctx.strokeStyle = "#b87a20";
-    ctx.strokeText(label, 0, 0);
-    ctx.fillStyle = "#ffe694"; ctx.fillText(label, 0, 0);
+    ctx.font = `italic 900 ${F}px Georgia, "Times New Roman", serif`;
+    ctx.fillStyle = "#fff3c4"; ctx.fillText(label, 0, 0); // tương phản cao → ký tự đậm rõ
     ctx.restore();
   };
-  draw("Merry", 18, smooth(9.8, 11.0, t));
-  draw("Christmas", 31, smooth(11.0, 12.2, t));
+  draw("Merry", 16, smooth(9.8, 11.0, t));
+  draw("Christmas", 38, smooth(11.0, 12.2, t));
 }
 
 /* ---------- Vẽ cảnh màu vào off + mặt nạ viền edge ---------- */
@@ -481,6 +482,7 @@ function paintScene(t){
   drawTree(octx, t, pBg, tx, ty);
   drawOutlineTrace(octx, t, cx, cy);
   drawCat(octx, t, cx, cy, pFill, pTrace);
+  drawTitle(octx, t);
   drawSnow(octx, t, pBg);
 }
 
@@ -570,10 +572,9 @@ function renderFrame(t){
     vctx.fillText(c, i * cw + cw / 2, j * ch + ch / 2);
   }
 
-  // Chữ & bong bóng thoại vẽ sắc nét lên #scene (sau ASCII, trước bloom)
+  // Bong bóng thoại vẽ sắc nét lên #scene (chữ Merry/Christmas đã đi qua ASCII ở paintScene)
   const { cx, cy } = sceneAnchors();
   drawBubble(vctx, t, cx, cy);
-  drawTitle(vctx, t);
 
   renderGlow(t);
 }
