@@ -43,32 +43,37 @@ html,body{
 .ctrl:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
 
 /* ============================================================
-   BỔ SUNG: Nút mở thiệp + Màn hình Lá thư cây thông ASCII
+   BỔ SUNG: Nút mở quà + Màn hình Lá thư cây thông ASCII
    ============================================================ */
 .open-card-btn{
   position:fixed;left:max(16px,env(safe-area-inset-left));
-  bottom:max(16px,env(safe-area-inset-bottom));
+  bottom:max(18px,env(safe-area-inset-bottom));
   z-index:12;cursor:pointer;
-  padding:10px 16px;border-radius:999px;
-  border:1px solid rgba(255,224,160,.35);
-  background:rgba(20,32,46,.72);color:#ffe3a8;
-  font-size:13px;font-weight:700;letter-spacing:.2px;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  box-shadow:0 6px 20px rgba(0,0,0,.35);
+  display:inline-flex;align-items:center;gap:9px;
+  padding:15px 28px;border-radius:999px;
+  border:1px solid rgba(255,236,180,.9);
+  background:linear-gradient(135deg,#ffe08a 0%,#ffb347 52%,#ff7a59 100%);
+  color:#4a1d00;
+  font-family:inherit;font-size:17px;font-weight:800;letter-spacing:.2px;line-height:1;
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+  box-shadow:0 12px 28px rgba(0,0,0,.42),0 3px 0 rgba(150,70,10,.35);
   /* Ẩn lúc đầu, chỉ hiện sau khi chú mèo chạy hết hiệu ứng */
   opacity:0;pointer-events:none;
-  transform:translateY(14px) scale(.96);
-  transition:opacity .6s ease,transform .6s cubic-bezier(.22,1,.36,1),background .2s,border-color .2s;
+  transform:translateY(16px) scale(.94);
+  transition:opacity .6s ease,transform .6s cubic-bezier(.22,1,.36,1),box-shadow .2s,filter .2s;
 }
 .open-card-btn.show{opacity:1;pointer-events:auto;transform:none}
-.open-card-btn.show{animation:cardBtnGlow 2.4s ease-in-out 1.4s infinite}
+.open-card-btn.show{animation:cardBtnGlow 2.2s ease-in-out 1.2s infinite}
 @keyframes cardBtnGlow{
-  0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 0 rgba(255,224,160,0)}
-  50%{box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 8px rgba(255,224,160,.18)}
+  0%,100%{box-shadow:0 12px 28px rgba(0,0,0,.42),0 3px 0 rgba(150,70,10,.35),0 0 0 0 rgba(255,214,106,.55)}
+  50%{box-shadow:0 12px 28px rgba(0,0,0,.42),0 3px 0 rgba(150,70,10,.35),0 0 0 12px rgba(255,214,106,0)}
 }
-.open-card-btn:hover{background:rgba(38,54,74,.85);border-color:rgba(255,224,160,.7)}
+.open-card-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .open-card-btn:active{transform:scale(.96)}
-.open-card-btn:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
+.open-card-btn:focus-visible{outline:2px solid #ffe082;outline-offset:3px}
+@media (max-width:480px){
+  .open-card-btn{font-size:16px;padding:14px 24px}
+}
 
 /* Lớp phủ toàn màn hình */
 .card-view{
@@ -113,7 +118,8 @@ html,body{
 }
 .letter-paper{
   background:#fffdf5;color:#b0283d;
-  font-family:Georgia,"Times New Roman",serif;font-style:italic;
+  font-family:"Lora","Playfair Display","Times New Roman",Georgia,serif;
+  font-style:italic;font-weight:500;
   border-radius:14px;
   padding:clamp(24px,3.4vw,42px);
   box-shadow:0 18px 44px rgba(0,0,0,.32),0 2px 6px rgba(0,0,0,.12);
@@ -125,11 +131,12 @@ html,body{
   border:1px solid rgba(176,40,61,.22);pointer-events:none;
 }
 .letter-title{
-  font-size:clamp(20px,2.4vw,27px);font-weight:700;
+  font-family:"Playfair Display","Lora",Georgia,serif;
+  font-size:clamp(21px,2.5vw,29px);font-weight:700;
   margin-bottom:18px;letter-spacing:.3px;
 }
 .letter-body{
-  font-size:clamp(15px,1.5vw,18px);line-height:1.75;
+  font-size:clamp(15.5px,1.55vw,18.5px);line-height:1.8;
   margin:0;
 }
 .back-cat-btn{
