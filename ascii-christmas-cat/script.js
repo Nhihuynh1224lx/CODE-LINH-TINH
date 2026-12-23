@@ -643,3 +643,361 @@ pauseBtn.addEventListener("click", () => {
 
 resize();
 requestAnimationFrame(loop);
+
+/* ============================================================
+   BỔ SUNG: Nút 🎁 Mở thiệp gửi Pe + Màn hình Lá thư cây thông ASCII
+   Chèn vào CUỐI script.js — KHÔNG sửa code chú mèo ở trên.
+   Tái dùng: RAMP, EDGE, lum, clamp, paused, pauseBtn, last,
+             elapsed, renderFrame (đều có sẵn trong script.js).
+   ============================================================ */
+(function(){
+  "use strict";
+
+  const cardView   = document.getElementById("cardView");
+  const openCardBtn = document.getElementById("openCardBtn");
+  const backCatBtn = document.getElementById("backCatBtn");
+  const treeCol    = cardView.querySelector(".tree-col");
+  const treeScene  = document.getElementById("treeScene");
+  const treeGlow   = document.getElementById("treeGlow");
+  if(!cardView || !openCardBtn || !backCatBtn || !treeScene || !treeGlow) return;
+
+  const tCtx  = treeScene.getContext("2d");
+  const tgCtx = treeGlow.getContext("2d");
+  const tOff  = document.createElement("canvas"), toCtx = tOff.getContext("2d", { willReadFrequently: true });
+  const tEdge = document.createElement("canvas"), teCtx = tEdge.getContext("2d", { willReadFrequently: true });
+  const tSS = 2;
+
+  let tW = 0, tH = 0, tCols = 0, tRows = 0, tCw = 0, tCh = 0;
+  let tSW = 0, tSH = 0, tAX = 1, tDW = 0, tSC = 1;
+  let cardOpen = false, catPausedBeforeCard = false;
+  let treeT = 0, treeLast = 0, treeRaf = 0;
+
+  const tUnit = () => tSH / 170;
+  const tX = v => v * tUnit() * tAX;
+  const tY = v => v * tUnit();
+  const tDot = (c, x, y, r) => { c.beginPath(); c.ellipse(tX(x), tY(y), tX(r), tY(r), 0, 0, 6.283); c.fill(); };
+  function tStar(c, x, y, R, r, color){
+    c.save(); c.fillStyle = color; c.beginPath();
+    for(let i = 0; i < 10; i++){
+      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+      const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+      i ? c.lineTo(tX(px), tY(py)) : c.moveTo(tX(px), tY(py));
+    }
+    c.closePath(); c.fill(); c.restore();
+  }
+  function tRoundRect(c, x, y, w, h, r){
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  const tDecor = ["#ff4d6d", "#ffd24a", "#68f0aa", "#ffffff", "#ff9ec4", "#5ec9f2"];
+
+  /* ---------- Vẽ đoàn tàu nhỏ màu đỏ chạy qua lại ---------- */
+  function drawTrain(c, edge, x, y, t){
+    const col = v => edge ? "#ffffff" : v;
+    // Đường ray mỏng
+    if(!edge){
+      c.strokeStyle = "rgba(220,232,225,.45)";
+      c.lineWidth = Math.max(1, 0.7 * tUnit());
+      c.beginPath(); c.moveTo(tX(x - 24), tY(y + 2.4)); c.lineTo(tX(x + 24), tY(y + 2.4)); c.stroke();
+    }
+    // Đầu tàu + cabin + ống khói
+    c.fillStyle = col("#ff4766");
+    tRoundRect(c, tX(x - 13), tY(y - 9), tX(15), tY(8), tX(1.2)); c.fill();
+    c.fillRect(tX(x - 12), tY(y - 14), tX(6.5), tY(6));
+    c.fillRect(tX(x + 0.3), tY(y - 13), tX(3), tY(5));
+    // Toa sau
+    c.fillStyle = col("#e02e50");
+    tRoundRect(c, tX(x + 4), tY(y - 7), tX(10), tY(6), tX(1)); c.fill();
+    // Cửa sổ vàng ấm
+    c.fillStyle = col("#ffe98f");
+    c.fillRect(tX(x - 10.5), tY(y - 12.5), tX(3.2), tY(3));
+    c.fillRect(tX(x + 6.2),  tY(y - 5.5),  tX(2.6), tY(2.6));
+    // Bánh xe
+    for(const wx of [x - 9.5, x - 2, x + 7, x + 12.5]){
+      c.fillStyle = col("#202a32");
+      c.beginPath(); c.ellipse(tX(wx), tY(y), tX(2.3), tY(2.3), 0, 0, 6.283); c.fill();
+      c.fillStyle = col("#eef3f5");
+      c.beginPath(); c.ellipse(tX(wx), tY(y), tX(0.9), tY(0.9), 0, 0, 6.283); c.fill();
+    }
+    // Đèn pha đầu tàu
+    if(!edge){ c.fillStyle = "#fff3b0"; tDot(c, x + 2.2, y - 5, 1.5); }
+    // Khói nhẹ bay lên từ ống khói
+    if(!edge){
+      for(let i = 0; i < 3; i++){
+        const sx = x + 1.8 + Math.sin(t * 2 + i) * 1.5 + i * 0.6;
+        const sy = y - 15 - ((t * 6 + i * 4) % 10);
+        c.fillStyle = `rgba(235,244,240,${0.32 * (1 - ((t * 6 + i * 4) % 10) / 10)})`;
+        tDot(c, sx, sy, 1.3 + i * 0.5);
+      }
+    }
+  }
+
+  /* ---------- Vẽ cảnh màu vào tOff + mặt nạ viền vào tEdge ---------- */
+  function paintTree(t){
+    toCtx.clearRect(0, 0, tSW, tSH);
+    teCtx.clearRect(0, 0, tSW, tSH);
+    const cx = tDW / 2;
+
+    const draw = (c, edge) => {
+      c.save();
+      c.translate(tX(cx), tY(85)); c.scale(tSC, tSC); c.translate(-tX(cx), -tY(85));
+      const col = v => edge ? "#ffffff" : v;
+
+      if(!edge){
+        // Ngôi sao 4 cánh lấp lánh xung quanh cây
+        for(let i = 0; i < 6; i++){
+          const px = cx + Math.sin(i * 2.7 + 0.4) * (tDW * 0.34);
+          const py = 22 + (i * 29) % 104;
+          const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + i * 1.9));
+          c.strokeStyle = `rgba(255,250,215,${0.45 + 0.55 * tw})`;
+          c.lineWidth = Math.max(1, 0.9 * tUnit());
+          const rr = 2.0 + tw * 2.0;
+          c.beginPath();
+          c.moveTo(tX(px - rr), tY(py)); c.lineTo(tX(px + rr), tY(py));
+          c.moveTo(tX(px), tY(py - rr)); c.lineTo(tX(px), tY(py + rr));
+          c.stroke();
+        }
+        // Tuyết rơi lất phất
+        for(let i = 0; i < 60; i++){
+          const seed = i * 37.3;
+          const fx = (((Math.sin(seed) * 43758.5453) % 1) + 1) % 1;
+          const fy = ((((Math.cos(seed * 1.7) * 19341.2) % 1) + 1) % 1 + t * (0.028 + (i % 5) * 0.007)) % 1;
+          const dx = fx * tDW + Math.sin(t * 1.2 + i) * 1.6;
+          c.fillStyle = `rgba(235,246,255,${0.28 + (i % 4) * 0.12})`;
+          tDot(c, dx, fy * 170, 0.45 + (i % 3) * 0.18);
+        }
+      }
+
+      // Gò tuyết dưới gốc
+      c.fillStyle = col("#285443");
+      c.beginPath(); c.ellipse(tX(cx), tY(154), tX(66), tY(10), 0, 0, 6.283); c.fill();
+      // Thân cây
+      c.fillStyle = col("#5b3b26");
+      c.fillRect(tX(cx - 3.4), tY(132), tX(6.8), tY(20));
+
+      // 5 tầng tán lá, chuyển sắc 3D + đung đưa nhẹ
+      for(let k = 0; k < 5; k++){
+        const top = 34 + k * 20, bot = top + 30, half = 12 + k * 8.4;
+        const sway = Math.sin(t * 1.25 + k * 0.55) * (0.7 + k * 0.42);
+        const x0 = cx + sway;
+        const gr = c.createLinearGradient(tX(x0 - half), tY(top), tX(x0 + half), tY(bot));
+        gr.addColorStop(0, "#8cf0b4"); gr.addColorStop(0.45, "#3fb872"); gr.addColorStop(1, "#1c7749");
+        c.fillStyle = edge ? "#ffffff" : gr;
+        c.beginPath();
+        c.moveTo(tX(x0), tY(top));
+        c.quadraticCurveTo(tX(x0 - half * 0.45), tY(top + (bot - top) * 0.55), tX(x0 - half), tY(bot));
+        c.quadraticCurveTo(tX(x0), tY(bot + 4), tX(x0 + half), tY(bot));
+        c.quadraticCurveTo(tX(x0 + half * 0.45), tY(top + (bot - top) * 0.55), tX(x0), tY(top));
+        c.closePath(); c.fill();
+        // Tuyết phủ nhẹ viền dưới tán
+        c.strokeStyle = col("rgba(235,248,255,.82)");
+        c.lineWidth = Math.max(1, 1.0 * tUnit());
+        c.beginPath();
+        c.moveTo(tX(x0 - half * 0.88), tY(bot - 1));
+        c.quadraticCurveTo(tX(x0), tY(bot + 3.2), tX(x0 + half * 0.88), tY(bot - 1));
+        c.stroke();
+        // Dây kim tuyến + quả châu nhấp nháy
+        if(!edge){
+          const n = 5 + k * 2;
+          for(let i = 0; i < n; i++){
+            const f = (i + 0.5) / n;
+            const ox = x0 + (f * 2 - 1) * half * 0.82;
+            const oy = top + (bot - top) * (0.55 + 0.32 * Math.sin(f * Math.PI));
+            const twk = 0.4 + 0.6 * Math.sin(t * 3.8 + i * 1.7 + k);
+            c.fillStyle = tDecor[(i + k) % tDecor.length];
+            c.globalAlpha = 0.45 + 0.55 * twk;
+            tDot(c, ox, oy, 1.6);
+          }
+          c.globalAlpha = 1;
+        }
+      }
+
+      // Nơ đỏ hồng thắt ngay dưới ngôi sao
+      c.fillStyle = col("#e5324f");
+      c.beginPath(); c.ellipse(tX(cx - 6), tY(32), tX(6), tY(4), -0.32, 0, 6.283); c.fill();
+      c.beginPath(); c.ellipse(tX(cx + 6), tY(32), tX(6), tY(4),  0.32, 0, 6.283); c.fill();
+      c.fillStyle = col("#ff9ec4"); tDot(c, cx, 32, 3);
+
+      // Ngôi sao vàng lớn trên đỉnh (nhịp Math.sin(t))
+      const pulse = 0.9 + 0.12 * Math.sin(t * 3.2);
+      tStar(c, cx, 19, 11 * pulse, 4.6 * pulse, edge ? "#ffffff" : "#fff3b0");
+
+      // Hộp quà thắt nơ dưới gốc cây
+      const gifts = [
+        [cx - 30, 140, 16, 14, "#d62848", "#ffe27a"],
+        [cx + 14, 139, 16, 15, "#2a7fb8", "#ffd24a"],
+        [cx - 7,  142, 14, 12, "#e6a526", "#fff6d8"]
+      ];
+      for(const [gx, gy, gw, gh, body, rib] of gifts){
+        c.fillStyle = col(body);
+        c.fillRect(tX(gx), tY(gy), tX(gw), tY(gh));
+        c.strokeStyle = col("rgba(255,248,225,.7)");
+        c.lineWidth = Math.max(1, 0.7 * tUnit());
+        c.strokeRect(tX(gx), tY(gy), tX(gw), tY(gh));
+        c.fillStyle = col(rib);
+        c.fillRect(tX(gx + gw * 0.40), tY(gy), tX(gw * 0.20), tY(gh));
+        c.fillRect(tX(gx), tY(gy + gh * 0.38), tX(gw), tY(gh * 0.20));
+        c.beginPath();
+        c.ellipse(tX(gx + gw * 0.5 - 2.6), tY(gy - 1.6), tX(2.6), tY(1.8), 0, 0, 6.283);
+        c.ellipse(tX(gx + gw * 0.5 + 2.6), tY(gy - 1.6), tX(2.6), tY(1.8), 0, 0, 6.283);
+        c.fill();
+      }
+
+      // Đoàn tàu đỏ chạy chậm qua lại (bắt đầu lệch sang phải để không chồng hộp quà)
+      drawTrain(c, edge, cx + Math.sin(t * 0.55 + 1.1) * (tDW * 0.24), 160, t);
+
+      c.restore();
+    };
+    draw(toCtx, false);
+    draw(teCtx, true);
+  }
+
+  /* ---------- Lớp #treeGlow: bloom lấp lánh ôm sát ngôi sao & đèn ---------- */
+  function renderTreeGlow(t){
+    tgCtx.clearRect(0, 0, tW, tH);
+    const cx = tDW / 2;
+    const sx = x => (tX(cx + (x - cx) * tSC) / tSW) * tW;
+    const sy = y => (tY(85 + (y - 85) * tSC) / tSH) * tH;
+    const u = (tH / 170) * tSC;
+    const bloom = (x, y, r, col) => {
+      const px = sx(x), py = sy(y), rad = r * u;
+      const gr = tgCtx.createRadialGradient(px, py, 0, px, py, rad);
+      gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+      tgCtx.fillStyle = gr; tgCtx.beginPath(); tgCtx.arc(px, py, rad, 0, 6.283); tgCtx.fill();
+    };
+    const pulse = 0.62 + 0.38 * Math.sin(t * 3.2);
+    bloom(cx, 19, 26, `rgba(255,225,120,${0.58 * pulse})`);
+    bloom(cx, 32, 12, "rgba(255,120,160,.26)");
+    for(let k = 0; k < 5; k++){
+      const oy = 34 + k * 20 + 18;
+      const ox = cx + Math.sin(k * 2.1 + 0.6) * (12 + k * 8.4) * 0.5;
+      const tw = 0.45 + 0.55 * Math.sin(t * 3.8 + k * 1.7);
+      bloom(ox, oy, 8, `rgba(${k % 2 ? 255 : 104},${k % 2 ? 120 : 240},${k % 2 ? 150 : 170},${0.26 * tw})`);
+    }
+    bloom(cx + Math.sin(t * 0.55 + 1.1) * (tDW * 0.24) + 2.2, 155, 10, "rgba(255,235,150,.38)");
+    for(let i = 0; i < 6; i++){
+      const px = cx + Math.sin(i * 2.7 + 0.4) * (tDW * 0.34);
+      const py = 22 + (i * 29) % 104;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + i * 1.9));
+      bloom(px, py, 7, `rgba(255,250,215,${0.3 * tw})`);
+    }
+  }
+
+  /* ---------- Chuyển cảnh cây sang ASCII bằng RAMP + EDGE ---------- */
+  function renderTree(t){
+    paintTree(t);
+    const img = toCtx.getImageData(0, 0, tSW, tSH).data;
+    const em  = teCtx.getImageData(0, 0, tSW, tSH).data;
+    const N = RAMP.length;
+    const L = new Float32Array(tCols * tRows), E = new Float32Array(tCols * tRows);
+    const R = new Uint8Array(tCols * tRows), G = new Uint8Array(tCols * tRows), B = new Uint8Array(tCols * tRows);
+    for(let j = 0; j < tRows; j++) for(let i = 0; i < tCols; i++){
+      let sr = 0, sg = 0, sb = 0, se = 0, n = 0;
+      for(let dy = 0; dy < tSS; dy++) for(let dx = 0; dx < tSS; dx++){
+        const x = i * tSS + dx, y = j * tSS + dy;
+        if(x >= tSW || y >= tSH) continue;
+        const p = (y * tSW + x) * 4;
+        sr += img[p]; sg += img[p + 1]; sb += img[p + 2]; se += em[p]; n++;
+      }
+      const k = j * tCols + i;
+      R[k] = sr / n; G[k] = sg / n; B[k] = sb / n;
+      L[k] = lum(R[k], G[k], B[k]); E[k] = se / n / 255;
+    }
+    tCtx.clearRect(0, 0, tW, tH);
+    tCtx.font = `bold ${tCh * 1.15}px "Courier New", monospace`;
+    tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
+    for(let j = 0; j < tRows; j++) for(let i = 0; i < tCols; i++){
+      const k = j * tCols + i, l = L[k];
+      let c;
+      if(E[k] > 0.55){
+        const a = (i > 0 ? E[k - 1] : 0) - (i < tCols - 1 ? E[k + 1] : 0);
+        const b = (j > 0 ? E[k - tCols] : 0) - (j < tRows - 1 ? E[k + tCols] : 0);
+        c = EDGE[Math.floor(((Math.atan2(b, a) + Math.PI) / Math.PI) * 4) % 4];
+      }else{
+        c = RAMP[clamp(Math.floor(l * (N - 1)), 0, N - 1)];
+      }
+      if(c === " " || l < 0.04) continue;
+      const boost = 0.85 + l * 0.65;
+      tCtx.fillStyle = `rgb(${Math.min(255, R[k] * boost) | 0},${Math.min(255, G[k] * boost) | 0},${Math.min(255, B[k] * boost) | 0})`;
+      tCtx.fillText(c, i * tCw + tCw / 2, j * tCh + tCh / 2);
+    }
+    renderTreeGlow(t);
+  }
+
+  function resizeTree(){
+    const rect = treeCol.getBoundingClientRect();
+    tW = Math.max(1, rect.width); tH = Math.max(1, rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for(const c of [treeScene, treeGlow]){ c.width = Math.round(tW * dpr); c.height = Math.round(tH * dpr); }
+    tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    tCh = Math.max(5, Math.min(7, Math.round(Math.min(tW, tH) / 95)));
+    tCw = Math.max(3, Math.round(tCh * 0.58));
+    while((tW / tCw) * (tH / tCh) > 16000){ tCh += 1; tCw = Math.max(3, Math.round(tCh * 0.58)); }
+    tCols = Math.ceil(tW / tCw); tRows = Math.ceil(tH / tCh);
+    tSW = tCols * tSS; tSH = tRows * tSS;
+    tOff.width = tEdge.width = tSW;
+    tOff.height = tEdge.height = tSH;
+    tAX = tCh / tCw;
+    tDW = tSW / (tUnit() * tAX);
+    tSC = clamp(Math.min(tDW, 170) / 150, 0.55, 1.05);
+    renderTree(treeT);
+  }
+
+  function treeLoop(now){
+    if(!cardOpen) return;
+    const dt = Math.min(0.05, (now - treeLast) / 1000); treeLast = now;
+    treeT += dt;
+    renderTree(treeT);
+    treeRaf = requestAnimationFrame(treeLoop);
+  }
+
+  /* ---------- Tích hợp an toàn với vòng lặp chú mèo ---------- */
+  function openCard(){
+    if(cardOpen) return;
+    catPausedBeforeCard = paused;            // nhớ trạng thái tạm dừng cũ
+    paused = true;                           // dùng luôn biến paused có sẵn
+    pauseBtn.textContent = "▶";              // dùng luôn pauseBtn có sẵn
+    cardView.classList.add("show");
+    cardView.setAttribute("aria-hidden", "false");
+    cardOpen = true;
+    resizeTree();                            // đo kích thước SAU khi hiện overlay
+    cancelAnimationFrame(treeRaf);
+    treeLast = performance.now();
+    treeRaf = requestAnimationFrame(treeLoop);
+  }
+  function closeCard(){
+    if(!cardOpen) return;
+    cardOpen = false;
+    cancelAnimationFrame(treeRaf); treeRaf = 0;   // hủy rAF của cây thông
+    cardView.classList.remove("show");
+    cardView.setAttribute("aria-hidden", "true");
+    paused = catPausedBeforeCard;            // chạy lại vòng lặp mèo
+    pauseBtn.textContent = paused ? "▶" : "❚❚";
+    last = performance.now();                // tránh nhảy dt sau khi mở thiệp
+    renderFrame(elapsed);                    // vẽ lại ngay khung mèo
+  }
+
+  openCardBtn.addEventListener("click", openCard);
+  backCatBtn.addEventListener("click", closeCard);
+  window.addEventListener("resize", () => { if(cardOpen) resizeTree(); });
+
+  /* ---------- Chỉ hiện nút mở thiệp SAU KHI chú mèo chạy hết 1 vòng hiệu ứng ---------- */
+  /* Bọc renderFrame có sẵn: không thêm vòng lặp rAF, không sửa code chú mèo */
+  let catFinished = false;
+  const _baseRenderFrame = renderFrame;
+  renderFrame = function(t){
+    _baseRenderFrame(t);
+    if(!catFinished && t >= DURATION - 0.15){
+      catFinished = true;
+      openCardBtn.classList.add("show");
+    }
+  };
+})();
