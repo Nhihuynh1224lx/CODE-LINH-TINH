@@ -100,7 +100,7 @@ const OUTLINE = buildCatOutline();
 function sceneAnchors(){
   const gap = 14 * SC;
   const total = (52 + 62) * SC + gap;
-  const left = (DW - total) / 2;
+  const left = (DW - total) / 2 - 4 * SC; // lùi nhẹ sang trái để cây + hộp quà không cắt ở màn hình hẹp
   return {
     cx: left + 26 * SC, cy: 88,
     tx: left + 52 * SC + gap + 31 * SC, ty: 40
@@ -125,7 +125,7 @@ function resize(){
   U = SH / DH;
   AX = ch / cw;
   DW = SW / (U * AX); // ≈ 170 * W / H
-  SC = clamp(DW / 150, 0.56, 1);
+  SC = clamp(DW / 150, 0.48, 1);
   renderFrame(elapsed);
 }
 window.addEventListener("resize", resize);
@@ -424,6 +424,31 @@ function drawTree(ctx, t, p, tx, ty){
   // Ngôi sao vàng phát sáng trên đỉnh
   ctx.globalAlpha = grow;
   star(ctx, X(tx), Y(ty - 2), 5.8 * U, 2.5 * U, "#fff3b0");
+
+  // Hộp quà dưới chân cây (3 hộp, nơ chữ thập + nơ búi trên đỉnh để nổi rõ dạng ASCII)
+  const baseY = ty + th * 0.98;
+  const gifts = [
+    [tx - 23, baseY - 13, 14, 13, "#d62848", "#ffe27a"], // đỏ + nơ vàng
+    [tx + 8,  baseY - 14, 14, 14, "#2a7fb8", "#ffd24a"], // xanh dương + nơ vàng
+    [tx - 6,  baseY - 10, 12, 10, "#e6a526", "#fff6d8"]  // vàng + nơ trắng
+  ];
+  for(const [gx, gy, gw, gh, body, rib] of gifts){
+    ctx.fillStyle = body;
+    ctx.fillRect(X(gx), Y(gy), X(gw), Y(gh));
+    // Viền sáng mỏng để hộp tách khỏi nền tối và nhau
+    ctx.strokeStyle = "rgba(255,248,225,.65)"; ctx.lineWidth = Math.max(1, 0.7 * U);
+    ctx.strokeRect(X(gx), Y(gy), X(gw), Y(gh));
+    // Nơ chữ thập
+    ctx.fillStyle = rib;
+    ctx.fillRect(X(gx + gw * 0.40), Y(gy), X(gw * 0.20), Y(gh));
+    ctx.fillRect(X(gx), Y(gy + gh * 0.38), X(gw), Y(gh * 0.20));
+    // Nơ búi 2 cánh ở đỉnh hộp
+    const bx = gx + gw * 0.5, by = gy;
+    ctx.beginPath();
+    ctx.ellipse(X(bx - 2.4), Y(by - 1.6), X(2.4), Y(1.7), 0, 0, 6.283);
+    ctx.ellipse(X(bx + 2.4), Y(by - 1.6), X(2.4), Y(1.7), 0, 0, 6.283);
+    ctx.fill();
+  }
   ctx.restore();
 }
 function drawSnow(ctx, t, p){
