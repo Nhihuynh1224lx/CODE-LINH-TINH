@@ -128,11 +128,6 @@
     padding:8px 18px;border-radius:40px;cursor:pointer;transition:transform .2s;
   }
   .hint:hover{transform:scale(1.04)}
-  .wish-msg{
-    margin-top:1.2vh;min-height:22px;font-size:clamp(13px,3.6vw,16px);font-weight:800;color:var(--yellow);
-    text-shadow:0 0 14px rgba(255,226,52,.5);opacity:0;transition:opacity .4s;
-  }
-  .wish-msg.show{opacity:1}
 
   @media(max-height:640px){
     .title .l1{font-size:clamp(26px,7vw,42px)}
@@ -220,7 +215,6 @@
   </div>
 
   <button class="hint" id="hintBtn">👆 Chạm vào bánh để thổi nến &amp; ước điều gì đó</button>
-  <div class="wish-msg" id="wishMsg">✨ Chúc Thành Đạt tuổi mới bình an, vui vẻ và rạng rỡ! ✨</div>
 </main>
 
 <script>
@@ -297,14 +291,12 @@ function blow(){
     blown=false;
     document.querySelectorAll(".flame").forEach(f=>f.classList.remove("out"));
     $("#smoke").classList.remove("show");
-    $("#wishMsg").classList.remove("show");
     $("#hintBtn").textContent="👆 Chạm vào bánh để thổi nến & ước điều gì đó";
     return;
   }
   blown=true;
   document.querySelectorAll(".flame").forEach(f=>f.classList.add("out"));
   $("#smoke").classList.add("show");
-  $("#wishMsg").classList.add("show");
   $("#hintBtn").textContent="🕯️ Chạm lại để thắp nến";
   burst(130);
 }
