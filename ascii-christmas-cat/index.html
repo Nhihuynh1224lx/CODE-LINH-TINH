@@ -3,20 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#050608" />
-<title>ASCII Christmas Cat 🐱🎄</title>
+<meta name="theme-color" content="#080c14" />
+<title>Merry Christmas 🐱🎄</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <canvas id="scene"></canvas>
+  <canvas id="glow"></canvas>
 
-  <div class="hud">
-    <div class="hud-title">ASCII Christmas Cat <span>🎄</span></div>
-    <div class="hud-sub">Merry Meowmas · inspired by Codewithayansh</div>
-    <div class="hud-actions">
-      <button id="replayBtn" class="btn" type="button">↺ Xem lại</button>
-      <button id="pauseBtn" class="btn ghost" type="button">⏸ Tạm dừng</button>
-    </div>
+  <div class="controls">
+    <button id="replayBtn" class="ctrl" type="button" title="Xem lại" aria-label="Xem lại">↺</button>
+    <button id="pauseBtn" class="ctrl" type="button" title="Tạm dừng" aria-label="Tạm dừng">❚❚</button>
   </div>
 
   <script src="script.js"></script>
