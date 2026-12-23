@@ -13,11 +13,12 @@
 
 <div class="bg-glow"></div>
 <div class="bg-waves">
-  <svg class="top" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,0 L1440,0 L1440,110 C1180,215 960,55 720,130 C460,210 240,80 0,150 Z" fill="url(#gTop)"/><defs><linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff1424"/><stop offset="100%" stop-color="#d40010"/></linearGradient></defs></svg>
-  <svg class="bottom" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,220 L1440,220 L1440,80 C1200,10 980,175 720,95 C460,15 220,160 0,70 Z" fill="url(#gBot)"/><defs><linearGradient id="gBot" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d40010"/><stop offset="100%" stop-color="#ff1424"/></linearGradient></defs></svg>
+  <svg class="top" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,0 L1440,0 L1440,110 C1180,215 960,55 720,130 C460,210 240,80 0,150 Z" fill="url(#gTop)"/><defs><linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff9ec6"/><stop offset="100%" stop-color="#f26aa4"/></linearGradient></defs></svg>
+  <svg class="bottom" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0,220 L1440,220 L1440,80 C1200,10 980,175 720,95 C460,15 220,160 0,70 Z" fill="url(#gBot)"/><defs><linearGradient id="gBot" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f26aa4"/><stop offset="100%" stop-color="#ff9ec6"/></linearGradient></defs></svg>
 </div>
 <canvas id="stars"></canvas>
 <div class="hearts-layer" id="hearts"></div>
+<div class="petals-layer" id="petals"></div>
 <canvas id="confetti"></canvas>
 <audio id="bgm" src="audio.mp3" loop preload="auto"></audio>
 
@@ -380,6 +381,23 @@ $("#musicBtn").addEventListener("click", ()=> musicOn ? stopMusic() : playBirthd
     s.style.animationDuration=(9+Math.random()*9)+"s";
     s.style.animationDelay=(-Math.random()*16)+"s";
     layer.appendChild(s);
+  }
+})();
+
+/* --- Cánh hoa bay nhẹ (làn gió mới) --- */
+(function petals(){
+  const layer=$("#petals");
+  for(let i=0;i<18;i++){
+    const p=document.createElement("span");
+    p.className="petal";
+    p.style.left=Math.random()*100+"vw";
+    const d=8+Math.random()*9;
+    p.style.animationDuration=d+"s";
+    p.style.animationDelay=(-Math.random()*d)+"s";
+    p.style.setProperty("--sway",((Math.random()-.5)*160)+"px");
+    p.style.opacity=(.45+Math.random()*.4).toFixed(2);
+    p.style.transform="scale("+(.7+Math.random()*.7)+")";
+    layer.appendChild(p);
   }
 })();
 
