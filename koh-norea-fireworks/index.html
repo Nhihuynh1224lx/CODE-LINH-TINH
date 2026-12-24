@@ -11,14 +11,20 @@
   <canvas id="scene" aria-label="Cảnh pháo hoa chúc mừng năm mới 2027 trên cầu"></canvas>
   <canvas id="glow" aria-hidden="true"></canvas>
 
+  <!-- Trình phát YouTube ẩn (1px, opacity 0 — không dùng display:none để không bị chặn phát) -->
+  <div id="yt-player"></div>
+
   <div class="caption">Chúc Mừng Năm Mới · 2027</div>
-  <div id="hint" class="hint">Chạm vào bầu trời để bắn pháo hoa ✨</div>
+  <div id="hint" class="hint">Chạm màn hình để bật nhạc &amp; tiếng pháo hoa 🔊</div>
 
   <div class="controls">
+    <button id="skipBtn" class="ctrl" type="button" title="Bỏ qua đếm ngược" aria-label="Bỏ qua đếm ngược">»</button>
+    <button id="soundBtn" class="ctrl" type="button" title="Bật/tắt âm thanh" aria-label="Bật/tắt âm thanh">🔊</button>
     <button id="replayBtn" class="ctrl" type="button" title="Phát lại" aria-label="Phát lại">↻</button>
     <button id="pauseBtn" class="ctrl" type="button" title="Tạm dừng" aria-label="Tạm dừng">❚❚</button>
   </div>
 
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="script.js"></script>
 </body>
 </html>
