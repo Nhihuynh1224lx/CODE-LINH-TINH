@@ -41,7 +41,11 @@
   const TEXT_GOLD = [255, 205, 84];   // màu vàng kim của số "2027"
   const TEXT_GREET = [255, 238, 246]; // màu trắng hồng của dòng chúc
   const COUNTDOWN_CLOCK = [255, 240, 214]; // màu trắng ấm của đồng hồ mm:ss
-  const COUNTDOWN_DIGIT = [255, 190, 64];  // màu vàng kim của số lớn 10..1
+  const COUNTDOWN_DIGIT_TOP = [255, 246, 214]; // đỉnh số lớn 10..1: trắng kem
+  const COUNTDOWN_DIGIT_MID = [255, 206, 104]; // giữa số: vàng kim
+  const COUNTDOWN_DIGIT_BOT = [228, 152, 60];  // chân số: hổ phách
+  const COUNTDOWN_RING = [255, 228, 164];      // vòng đếm vàng champagne
+  const COUNTDOWN_CAPTION = [255, 226, 180];   // dòng chữ nhỏ "BẮT ĐẦU SAU"
   const TEXT_END = GATHER_END + TEXT_HOLD;  // bắt đầu tan chữ
   const CYCLE_END = TEXT_END + TEXT_FALL;   // hết vòng → tự chạy lại màn pháo mở màn
 
@@ -311,30 +315,38 @@
     rng = mulberry32(20251224);
     bctx.clearRect(0, 0, W, H);
 
-    // 1) Trời đêm: đen xám trên cao → ánh cam ấm rực ở chân trời sau cầu
+    // 1) Trời đêm sang trọng: xanh navy thẫm trên cao → xanh sapphire hoàng gia ở chân trời
     const sky = bctx.createLinearGradient(0, 0, 0, deckY);
-    sky.addColorStop(0, "#05060a");
-    sky.addColorStop(0.45, "#0a0b12");
-    sky.addColorStop(0.72, "#1b1220");
-    sky.addColorStop(0.88, "#5a2416");
-    sky.addColorStop(1, "#c2410c");
+    sky.addColorStop(0, "#04060f");
+    sky.addColorStop(0.42, "#070c1e");
+    sky.addColorStop(0.70, "#0c1533");
+    sky.addColorStop(0.88, "#152350");
+    sky.addColorStop(1, "#1f3070");
     bctx.fillStyle = sky;
     bctx.fillRect(0, 0, W, deckY + 1);
 
-    // Quầng cam ấm phía sau thân cầu
+    // Quầng sapphire sâu phía sau thân cầu
     const warm = bctx.createRadialGradient(W * 0.5, deckY - 4, 0, W * 0.5, deckY - 4, Math.max(W * 0.72, 230));
-    warm.addColorStop(0, "rgba(234,88,12,0.55)");
-    warm.addColorStop(0.5, "rgba(194,65,12,0.26)");
-    warm.addColorStop(1, "rgba(194,65,12,0)");
+    warm.addColorStop(0, "rgba(72,98,220,0.42)");
+    warm.addColorStop(0.5, "rgba(40,58,150,0.24)");
+    warm.addColorStop(1, "rgba(20,30,80,0)");
     bctx.fillStyle = warm;
     bctx.fillRect(0, 0, W, deckY);
 
-    // 2) Sao nền (tĩnh, thưa dần về chân trời)
-    for(let i = 0; i < 420; i++){
+    // Ánh vàng champagne mảnh ngay chân trời sau cầu (điểm nhấn sang trọng)
+    const goldGlow = bctx.createRadialGradient(W * 0.5, deckY, 0, W * 0.5, deckY, Math.max(W * 0.55, 180));
+    goldGlow.addColorStop(0, "rgba(245,198,120,0.22)");
+    goldGlow.addColorStop(0.55, "rgba(245,198,120,0.08)");
+    goldGlow.addColorStop(1, "rgba(245,198,120,0)");
+    bctx.fillStyle = goldGlow;
+    bctx.fillRect(0, 0, W, deckY);
+
+    // 2) Sao nền (tĩnh, sắc trắng-xanh lạnh cho hợp nền sapphire)
+    for(let i = 0; i < 460; i++){
       const x = Math.floor(R(0, W));
       const y = Math.floor(Math.pow(R(0, 1), 1.3) * (deckY * 0.72));
-      const b = Math.floor(R(14, 64));
-      bctx.fillStyle = `rgb(${b},${b},${Math.min(255, b + 14)})`;
+      const b = Math.floor(R(14, 66));
+      bctx.fillStyle = `rgb(${b},${b},${Math.min(255, b + 22)})`;
       bctx.fillRect(x, y, 1, 1);
     }
 
@@ -383,7 +395,7 @@
     for(const s of twStars){
       const a = 0.3 + 0.7 * Math.abs(Math.sin(t * s.sp + s.ph));
       const v = Math.round(s.b * a);
-      sctx.fillStyle = `rgb(${v},${v},${Math.min(255, v + 14)})`;
+      sctx.fillStyle = `rgb(${v},${v},${Math.min(255, v + 22)})`;
       sctx.fillRect(s.x, s.y, 1, 1);
     }
   }
@@ -528,6 +540,25 @@
       : String(sec);
   }
 
+  /* Vẽ chữ có giãn cách ký tự (cho dòng caption nhỏ) */
+  function fillSpacedText(c, text, cx, y, spacing){
+    const widths = [];
+    let total = 0;
+    for(const ch of text){
+      const w = c.measureText(ch).width;
+      widths.push(w);
+      total += w + spacing;
+    }
+    total -= spacing;
+    let x = cx - total / 2;
+    let i = 0;
+    for(const ch of text){
+      c.fillText(ch, x + widths[i] / 2, y);
+      x += widths[i] + spacing;
+      i++;
+    }
+  }
+
   /* Lấy mẫu pixel cho một chuỗi đếm ngược; chỉ gọi khi đổi chuỗi hoặc resize() */
   function buildCountdownTargets(str){
     const portrait = W < 470;
@@ -546,18 +577,9 @@
     tctx.textAlign = "center";
     tctx.textBaseline = "middle";
 
-    // Đồng hồ mm:ss nhỏ hơn số lớn 10..1
-    let size = isClock ? Math.min(W * 0.27, availH * 0.46) : Math.min(W * 0.46, availH * 0.66);
-    tctx.font = `900 ${Math.round(size)}px ${fontStack}`;
-    const w = tctx.measureText(str).width;
-    if(w > maxW) size *= maxW / w;
-    size = Math.max(12, Math.floor(size));
-    const cy = Math.round(topLimit + availH * (isClock ? 0.40 : 0.46));
-    tctx.font = `900 ${size}px ${fontStack}`;
-    tctx.fillText(str, cx, cy);
-
-    const img = tctx.getImageData(0, 0, W, H).data;
-    const sample = (st) => {
+    /* Lấy mẫu ô lưới từ nội dung đang vẽ trên tcan */
+    const sampleFromCanvas = (st, kind, block) => {
+      const img = tctx.getImageData(0, 0, W, H).data;
       const out = [];
       for(let yy0 = 0; yy0 < H; yy0 += st){
         const yEnd = Math.min(H, yy0 + st);
@@ -569,27 +591,100 @@
               if(img[(yy * W + xx) * 4 + 3] > 110){ hit = true; break; }
             }
           }
-          if(hit) out.push({ x: xx0 + (st >> 1), y: yy0 + (st >> 1), block: 2 });
+          if(hit) out.push({ x: xx0 + (st >> 1), y: yy0 + (st >> 1), kind, block });
         }
       }
       return out;
     };
 
-    let step = isClock ? (portrait ? 3 : 4) : (portrait ? 4 : 5);
-    let block = isClock ? 2 : (portrait ? 3 : 4);
-    let pts = sample(step);
+    if(isClock){
+      // ---- Đồng hồ mm:ss (60 → 11 giây): trắng ấm như cũ ----
+      let size = Math.min(W * 0.27, availH * 0.46);
+      tctx.font = `900 ${Math.round(size)}px ${fontStack}`;
+      const w = tctx.measureText(str).width;
+      if(w > maxW) size *= maxW / w;
+      size = Math.max(12, Math.floor(size));
+      const cy = Math.round(topLimit + availH * 0.40);
+      tctx.font = `900 ${size}px ${fontStack}`;
+      tctx.fillText(str, cx, cy);
+      let step = portrait ? 3 : 4;
+      let block = 2;
+      let pts = sampleFromCanvas(step, 0, block);
+      let guard = 0;
+      while(pts.length > 2600 && guard++ < 4){
+        step += 1;
+        block = Math.min(block + 1, step);
+        pts = sampleFromCanvas(step, 0, block);
+      }
+      for(let i = 0; i < pts.length; i++){
+        pts[i].ph = (i * 2.399963) % 6.283;
+        pts[i].sp = 1.6 + ((i * 0.618) % 1) * 2.2;
+      }
+      return { pts, cy, isClock: true };
+    }
+
+    // ---- 10 giây cuối: caption nhỏ + số lớn nét mảnh + vòng đếm ----
+    // 1) Caption "BẮT ĐẦU SAU" (kind 2)
+    const capSize = Math.max(13, Math.min(Math.round(W * 0.052), Math.round(availH * 0.085)));
+    const capY = Math.round(topLimit + availH * 0.075);
+    tctx.font = `800 ${capSize}px ${fontStack}`;
+    fillSpacedText(tctx, "BẮT ĐẦU SAU", cx, capY, Math.max(2, Math.round(capSize * 0.22)));
+    const capPts = sampleFromCanvas(2, 2, 1);
+
+    // 2) Số lớn (kind 1): mẫu bước 3, khối 2px cho nét thanh và tinh xảo
+    tctx.clearRect(0, 0, W, H);
+    let dSize = Math.min(W * 0.50, availH * 0.62);
+    tctx.font = `900 ${Math.round(dSize)}px ${fontStack}`;
+    const dw = tctx.measureText(str).width;
+    if(dw > maxW * 0.86) dSize *= (maxW * 0.86) / dw;
+    dSize = Math.max(24, Math.floor(dSize));
+    const dCy = Math.round(topLimit + availH * 0.58);
+    tctx.font = `900 ${dSize}px ${fontStack}`;
+    tctx.fillText(str, cx, dCy);
+    let dStep = 3;
+    let dBlock = 2;
+    let dPts = sampleFromCanvas(dStep, 1, dBlock);
     let guard = 0;
-    while(pts.length > 2600 && guard++ < 4){
-      step += 1;
-      block = Math.min(block + 1, step);
-      pts = sample(step);
+    while(dPts.length > 2200 && guard++ < 4){
+      dStep += 1;
+      dBlock = Math.min(dBlock + 1, dStep);
+      dPts = sampleFromCanvas(dStep, 1, dBlock);
     }
-    for(let i = 0; i < pts.length; i++){
-      pts[i].block = block;
-      pts[i].ph = (i * 2.399963) % 6.283;
-      pts[i].sp = 1.6 + ((i * 0.618) % 1) * 2.2;
+    // Bbox số để tô gradient dọc + tính vòng đếm quanh số
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for(const p of dPts){
+      if(p.x < x0) x0 = p.x;
+      if(p.x > x1) x1 = p.x;
+      if(p.y < y0) y0 = p.y;
+      if(p.y > y1) y1 = p.y;
     }
-    return { pts, cy, isClock };
+    if(!dPts.length){ x0 = cx - 20; x1 = cx + 20; y0 = dCy - 20; y1 = dCy + 20; }
+    const ringCx = (x0 + x1) / 2;
+    const ringCy = (y0 + y1) / 2;
+    const ringR = Math.max((x1 - x0) / 2, (y1 - y0) / 2) * 1.16 + 8 * S;
+    const all = capPts.concat(dPts);
+    for(let i = 0; i < all.length; i++){
+      all[i].ph = (i * 2.399963) % 6.283;
+      all[i].sp = 1.6 + ((i * 0.618) % 1) * 2.2;
+    }
+    return {
+      pts: all, cy: dCy, isClock: false,
+      digitY0: y0, digitY1: y1,
+      ringCx, ringCy, ringR,
+    };
+  }
+
+  /* Vẽ vài pixel khối theo một màu cho trước (caption / số) */
+  function putBlockPx(p, col, br){
+    const r = Math.min(255, col[0] * br) | 0;
+    const g = Math.min(255, col[1] * br) | 0;
+    const b = Math.min(255, col[2] * br) | 0;
+    const bs = p.block;
+    const x0 = Math.round(p.x - bs / 2);
+    const y0 = Math.round(p.y - bs / 2);
+    for(let dy = 0; dy < bs; dy++){
+      for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, r, g, b);
+    }
   }
 
   /* Vẽ đồng hồ đếm ngược vào buffer dust (hưởng bloom #glow + phản chiếu nước) */
@@ -603,47 +698,119 @@
     }
     const pts = entry.pts;
     const isClock = entry.isClock;
-    const pop = Math.exp(-Math.max(0, envT - cdPopT) * 9);   // bung sáng nhẹ khi đổi số
-    const cx = Math.round(W / 2);
+    const pop = Math.exp(-Math.max(0, envT - cdPopT) * 7);   // bung sáng nhẹ khi đổi số
+
+    if(isClock){
+      // ---- 60 → 11 giây: trắng ấm nhấp nháy nhẹ như cũ ----
+      for(let i = 0; i < pts.length; i++){
+        const p = pts[i];
+        const br = 0.86 + 0.14 * Math.sin(envT * 2.2 + p.ph);
+        const r = Math.min(255, COUNTDOWN_CLOCK[0] * br) | 0;
+        const g = Math.min(255, COUNTDOWN_CLOCK[1] * br) | 0;
+        const b = Math.min(255, COUNTDOWN_CLOCK[2] * br) | 0;
+        const bs = p.block;
+        const x0 = Math.round(p.x - bs / 2);
+        const y0 = Math.round(p.y - bs / 2);
+        for(let dy = 0; dy < bs; dy++){
+          for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, r, g, b);
+        }
+        const s = Math.sin(envT * p.sp + p.ph);
+        if(s > 0){
+          const s2 = s * s, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
+          const blink = s16 * s4 * s2; // s^22
+          if(blink > 0.42) cross(p.x, p.y, blink * 0.9);
+        }
+      }
+      return;
+    }
+
+    // ---- 10 giây cuối: số gradient vàng kim + caption champagne + vòng đếm mảnh ----
+    const frac = clamp(countdownLeft - (sec - 1), 0, 1);   // phần còn lại của giây hiện tại (1 → 0)
+    const ySpan = Math.max(1, entry.digitY1 - entry.digitY0);
 
     for(let i = 0; i < pts.length; i++){
       const p = pts[i];
-      let r, g, b, br;
-      if(isClock){
-        // Trắng ấm / vàng nhạt, nhấp nháy nhẹ
-        br = 0.86 + 0.14 * Math.sin(envT * 2.2 + p.ph);
-        r = COUNTDOWN_CLOCK[0] * br;
-        g = COUNTDOWN_CLOCK[1] * br;
-        b = COUNTDOWN_CLOCK[2] * br;
-      }else{
-        // Vàng kim pha đỏ / trắng, sáng rực + bung nhẹ mỗi lần nhảy giây
-        br = (0.95 + 0.18 * Math.sin(envT * 3.0 + p.ph)) * (1 + 0.35 * pop);
-        let c = COUNTDOWN_DIGIT;
-        const mix = ((i * 37) % 100) / 100;
-        if(mix < 0.16) c = [255, 120, 78];
-        else if(mix > 0.88) c = [255, 246, 226];
-        r = c[0] * br; g = c[1] * br; b = c[2] * br;
+      if(p.kind === 2){
+        // Caption nhỏ "BẮT ĐẦU SAU" màu champagne dịu
+        const br = 0.78 + 0.12 * Math.sin(envT * 1.8 + p.ph);
+        putBlockPx(p, COUNTDOWN_CAPTION, br);
+        continue;
       }
-      if(r > 255) r = 255;
-      if(g > 255) g = 255;
-      if(b > 255) b = 255;
-      r |= 0; g |= 0; b |= 0;
+      // Số lớn: gradient dọc (trắng kem trên → vàng kim giữa → hổ phách dưới)
+      const f = clamp((p.y - entry.digitY0) / ySpan, 0, 1);
+      let r, g, b;
+      if(f < 0.5){
+        const k = f / 0.5;
+        r = COUNTDOWN_DIGIT_TOP[0] + (COUNTDOWN_DIGIT_MID[0] - COUNTDOWN_DIGIT_TOP[0]) * k;
+        g = COUNTDOWN_DIGIT_TOP[1] + (COUNTDOWN_DIGIT_MID[1] - COUNTDOWN_DIGIT_TOP[1]) * k;
+        b = COUNTDOWN_DIGIT_TOP[2] + (COUNTDOWN_DIGIT_MID[2] - COUNTDOWN_DIGIT_TOP[2]) * k;
+      }else{
+        const k = (f - 0.5) / 0.5;
+        r = COUNTDOWN_DIGIT_MID[0] + (COUNTDOWN_DIGIT_BOT[0] - COUNTDOWN_DIGIT_MID[0]) * k;
+        g = COUNTDOWN_DIGIT_MID[1] + (COUNTDOWN_DIGIT_BOT[1] - COUNTDOWN_DIGIT_MID[1]) * k;
+        b = COUNTDOWN_DIGIT_MID[2] + (COUNTDOWN_DIGIT_BOT[2] - COUNTDOWN_DIGIT_MID[2]) * k;
+      }
+      const br = (0.92 + 0.10 * Math.sin(envT * 2.6 + p.ph)) * (1 + 0.14 * pop);
+      let rr = r * br, gg = g * br, bb = b * br;
+      if(rr > 255) rr = 255;
+      if(gg > 255) gg = 255;
+      if(bb > 255) bb = 255;
       const bs = p.block;
       const x0 = Math.round(p.x - bs / 2);
       const y0 = Math.round(p.y - bs / 2);
       for(let dy = 0; dy < bs; dy++){
-        for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, r, g, b);
+        for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, rr | 0, gg | 0, bb | 0);
       }
-      // Tia lấp lánh thưa trên từng hạt
+      // Lấp lánh thưa, rõ hơn lúc đổi giây cho đỡ rối mắt
       const s = Math.sin(envT * p.sp + p.ph);
       if(s > 0){
         const s2 = s * s, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
         const blink = s16 * s4 * s2; // s^22
-        if(blink > 0.42) cross(p.x, p.y, blink * (isClock ? 0.9 : 1.05));
+        if(blink > 0.55) cross(p.x, p.y, blink * (0.85 + 0.35 * pop));
       }
     }
-    // Tia bung sáng ở tâm số lớn khi đổi giây
-    if(!isClock && pop > 0.2) cross(cx, entry.cy, 1.5 + 1.7 * pop);
+
+    // Vòng đếm mảnh quanh số: 72 chấm, phần còn lại của giây sáng vàng champagne
+    const ringN = 72;
+    const rc = COUNTDOWN_RING;
+    for(let i = 0; i < ringN; i++){
+      const a = -Math.PI / 2 + (i / ringN) * Math.PI * 2;
+      const rx = Math.round(entry.ringCx + Math.cos(a) * entry.ringR);
+      const ry = Math.round(entry.ringCy + Math.sin(a) * entry.ringR);
+      if((i / ringN) <= frac){
+        const br = 0.85 + 0.15 * Math.sin(envT * 3 + i * 0.6);
+        const r = Math.min(255, rc[0] * br) | 0;
+        const g = Math.min(255, rc[1] * br) | 0;
+        const b = Math.min(255, rc[2] * br) | 0;
+        putDust(rx, ry, r, g, b);
+        putDust(rx + 1, ry, r, g, b);
+        putDust(rx, ry + 1, r, g, b);
+        putDust(rx + 1, ry + 1, r, g, b);
+      }else{
+        putDust(rx, ry, 64, 78, 122);   // chấm mờ cho phần đã chạy qua
+      }
+    }
+    // Đầu vệt sáng chạy theo vòng (mút cuối phần còn lại)
+    const leadA = -Math.PI / 2 + frac * Math.PI * 2;
+    const lx = entry.ringCx + Math.cos(leadA) * entry.ringR;
+    const ly = entry.ringCy + Math.sin(leadA) * entry.ringR;
+    cross(lx, ly, 1.2 + 0.9 * pop);
+    putDust(Math.round(lx), Math.round(ly), 255, 250, 235);
+
+    // Sóng vòng bung nhẹ mỗi lần nhảy giây
+    if(pop > 0.05){
+      const e = 1 - pop;                    // 0 → 1
+      const rr2 = entry.ringR * (1 + 0.20 * e);
+      const br2 = pop * 0.85;
+      const r2 = Math.min(255, rc[0] * br2) | 0;
+      const g2 = Math.min(255, rc[1] * br2) | 0;
+      const b2 = Math.min(255, rc[2] * br2) | 0;
+      const n2 = 56;
+      for(let i = 0; i < n2; i++){
+        const a = (i / n2) * Math.PI * 2;
+        putDust(Math.round(entry.ringCx + Math.cos(a) * rr2), Math.round(entry.ringCy + Math.sin(a) * rr2), r2, g2, b2);
+      }
+    }
   }
 
   /* Tạo hiệu ứng bung tan hạt của số cuối khi về 00:00 */
@@ -1007,7 +1174,7 @@
   function drawWater(t){
     sctx.globalCompositeOperation = "source-over";
     sctx.globalAlpha = 1;
-    sctx.fillStyle = "rgb(7,8,16)";
+    sctx.fillStyle = "rgb(5,8,20)";
     sctx.fillRect(0, waterY, W, waterH);
     for(let d = 0; d < waterH; d++){
       let srcY = Math.round(deckY - 6 - d * 1.52);
@@ -1500,7 +1667,7 @@
 
     // 4) Làm tối nền cầu khi đếm ngược / đang bừng sáng — nằm DƯỚI lớp dust
     if(dimAlpha > 0.002){
-      sctx.fillStyle = "rgba(3,4,8," + dimAlpha.toFixed(3) + ")";
+      sctx.fillStyle = "rgba(2,4,12," + dimAlpha.toFixed(3) + ")";
       sctx.fillRect(0, 0, W, H);
     }
 
