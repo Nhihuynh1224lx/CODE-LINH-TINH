@@ -27,11 +27,15 @@
   const SALVO_STEP = 0.42;            // giãn cách giữa các tên lửa mở màn (giây)
   const GATHER_START = 4.8;           // bắt đầu kéo hạt sáng tụ thành chữ
   const GATHER_END = 9.6;             // hạt tụ xong hoàn toàn thành chữ
+  const TEXT_HOLD = 330;              // giữ cụm chữ CHÚC MỪNG NĂM MỚI / 2027 (giây) rồi tan
+  const TEXT_FALL = 4.6;              // thời gian cụm chữ tan rớt xuống (giây)
   const SIDE_START = 10.2;            // sau mốc này bắn pháo phụ hai bên cánh
   const SIDE_MIN = 2.6;               // nghỉ ngắn nhất giữa 2 pháo phụ (giây)
   const SIDE_MAX = 4.4;               // nghỉ dài nhất giữa 2 pháo phụ (giây)
   const TEXT_GOLD = [255, 205, 84];   // màu vàng kim của số "2027"
   const TEXT_GREET = [255, 238, 246]; // màu trắng hồng của dòng chúc
+  const TEXT_END = GATHER_END + TEXT_HOLD;  // bắt đầu tan chữ
+  const CYCLE_END = TEXT_END + TEXT_FALL;   // hết vòng → tự chạy lại màn pháo mở màn
 
   /* RNG có seed để nền luôn giống nhau */
   function mulberry32(a){
@@ -484,6 +488,13 @@
       p.arc = R(-1, 1) * (18 + 46 * R(0, 1)) * S;     // độ cong mềm của đường bay
       p.ph = R(0, 6.28);
       p.sp = R(1.6, 4.2);
+      // Thông số pha tan rớt sau khi giữ chữ đủ lâu
+      p.fdelay = R(0, 0.14) * TEXT_FALL;   // các hạt rụng lệch nhau
+      p.fdur = R(0.68, 0.82) * TEXT_FALL;  // thời gian rơi của mỗi hạt
+      p.fg = R(45, 75) * S;                // gia tốc rơi (dịu để thấy rõ chữ rớt xuống)
+      p.fdx = R(-16, 16) * S;              // trôi ngang nhẹ
+      p.fpop = R(-12, 10) * S;             // bật nhẹ lúc rời chữ
+      p.fph = R(0, 6.28);
     }
     textTargets = all;
   }
@@ -708,8 +719,39 @@
 
   function drawText(t){
     if(t < GATHER_START) return;
+    const falling = t >= TEXT_END;
+
     for(let i = 0; i < textTargets.length; i++){
       const p = textTargets[i];
+
+      /* ---- Pha tan rớt: hạt rời vị trí chữ, rơi xuống và mờ dần ---- */
+      if(falling){
+        const ft = t - TEXT_END - p.fdelay;
+        if(ft <= 0){
+          // Chưa rời: vẫn đứng ở đích nhưng mờ dần chờ rụng
+          const waitFade = clamp(1 - (t - TEXT_END) / Math.max(0.3, p.fdelay + p.fdur), 0, 1);
+          if(waitFade > 0.04) drawBlock(p.tx, p.ty, p, waitFade);
+          continue;
+        }
+        if(ft >= p.fdur) continue;
+        const k = ft / p.fdur;
+        // Rơi nhanh dần + trôi ngang nhẹ + rung lăn tăn như tàn lửa
+        const x = p.tx + p.fdx * ft + Math.sin(ft * 4 + p.fph) * 3 * S;
+        const y = p.ty + p.fpop * ft + 0.5 * p.fg * ft * ft;
+        const fade = Math.max(0, 1 - k);
+        const br = fade * (0.85 + 0.30 * Math.sin(t * 14 + p.fph));
+        if(br <= 0.05) continue;
+        // Đuôi mờ phía trên + hạt sáng; đầu pha vẫn còn dạng khối rồi tan dần
+        if(ft > 0.06){
+          const t0 = ft - 0.06;
+          drawDot(p.tx + p.fdx * t0 + Math.sin(t0 * 4 + p.fph) * 3 * S,
+                  p.ty + p.fpop * t0 + 0.5 * p.fg * t0 * t0, p.kind, br * 0.38);
+        }
+        drawDot(x, y, p.kind, br);
+        if(k < 0.5) drawBlock(x, y, p, br * (1 - k / 0.5));
+        continue;
+      }
+
       const raw = (t - GATHER_START - p.delay) / p.dur;
       if(raw <= 0) continue;
 
@@ -826,6 +868,15 @@
     nextSide = SIDE_START;
   }
 
+  /* Hết vòng (chữ đã tan rớt xong): chạy lại từ đầu, không đụng tới clock của frame */
+  function restartCycle(){
+    rockets.length = 0;
+    bursts.length = 0;
+    showT = 0;
+    salvoIdx = 0;
+    nextSide = SIDE_START;
+  }
+
   function update(dt){
     showT += dt;
 
@@ -864,6 +915,9 @@
       const maxAge = b.short ? 5.6 : (b.big ? 14.5 : 3.6);
       if(b.age > maxAge) bursts.splice(i, 1);
     }
+
+    // Chữ đã giữ đủ lâu và tan rớt xong → tự chạy lại màn pháo mở màn
+    if(showT >= CYCLE_END) restartCycle();
   }
 
   function render(){
