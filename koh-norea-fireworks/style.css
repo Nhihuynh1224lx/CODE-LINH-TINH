@@ -1,11 +1,11 @@
 /* ============================================================
-   KOH NOREA BRIDGE · PHNOM PENH — Pháo hoa pixel art
-   #scene = cảnh pixel (nền + pháo hoa) · #glow = quầng bloom
+   CHÚC MỪNG NĂM MỚI 2027 — Pháo hoa pixel art trên cầu
+   #scene = cảnh pixel (nền + pháo hoa + chữ) · #glow = quầng bloom
    ============================================================ */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{
   width:100%;height:100%;height:100dvh;overflow:hidden;
-  background:#03050d;color:#fff;
+  background:#05060a;color:#fff;
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
