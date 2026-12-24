@@ -1,0 +1,75 @@
+/* ============================================================
+   KOH NOREA BRIDGE · PHNOM PENH — Pháo hoa pixel art
+   #scene = cảnh pixel (nền + pháo hoa) · #glow = quầng bloom
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  width:100%;height:100%;height:100dvh;overflow:hidden;
+  background:#03050d;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+
+#scene,#glow{
+  position:fixed;inset:0;display:block;
+  width:100%;height:100%;height:100dvh;
+}
+#scene{z-index:1;image-rendering:pixelated;image-rendering:crisp-edges}
+#glow{
+  z-index:2;pointer-events:none;
+  mix-blend-mode:screen;
+  filter:blur(4px) saturate(1.25);
+  -webkit-filter:blur(4px) saturate(1.25);
+}
+
+/* Chú thích góc dưới trái */
+.caption{
+  position:fixed;left:max(16px,env(safe-area-inset-left));
+  bottom:max(22px,env(safe-area-inset-bottom));
+  z-index:10;pointer-events:none;
+  font-size:11px;letter-spacing:1.6px;text-transform:uppercase;
+  color:rgba(255,235,205,.42);
+  text-shadow:0 1px 2px rgba(0,0,0,.6);
+}
+
+/* Gợi ý chạm để bắn pháo hoa (đặt cao hơn chú thích & nút điều khiển) */
+.hint{
+  position:fixed;left:50%;bottom:max(70px,calc(env(safe-area-inset-bottom) + 62px));
+  transform:translateX(-50%) translateY(6px);
+  z-index:10;pointer-events:none;
+  padding:8px 16px;border-radius:999px;
+  font-size:13px;letter-spacing:.2px;white-space:nowrap;
+  color:rgba(255,236,200,.88);
+  background:rgba(8,12,22,.55);
+  border:1px solid rgba(255,224,160,.22);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;transition:opacity .8s ease,transform .8s ease;
+}
+.hint.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Hai nút tròn điều khiển góc dưới phải */
+.controls{
+  position:fixed;right:max(16px,env(safe-area-inset-right));
+  bottom:max(16px,env(safe-area-inset-bottom));
+  z-index:10;display:flex;gap:8px;
+}
+.ctrl{
+  width:38px;height:38px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(255,224,160,.28);
+  background:rgba(12,18,30,.62);color:#ffe3a8;
+  font-size:16px;font-weight:700;line-height:1;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s,transform .15s,border-color .2s;
+}
+.ctrl:hover{background:rgba(32,42,62,.78);border-color:rgba(255,224,160,.6)}
+.ctrl:active{transform:scale(.92)}
+.ctrl:focus-visible{outline:2px solid #ffe082;outline-offset:2px}
+
+@media (max-width:720px){
+  .caption{display:none}
+}
+@media (max-width:520px){
+  .hint{font-size:12px;padding:7px 14px}
+}
