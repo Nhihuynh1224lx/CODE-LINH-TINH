@@ -2,7 +2,9 @@
    CHÚC MỪNG NĂM MỚI 2027 — Pháo hoa pixel art trên cầu
    Trời đêm → hoàng hôn cam · cầu khung thép chữ H + dây văng đỏ
    · dầm cầu LED xanh trắng · mặt nước phản chiếu gợn sóng
-   · pháo mở màn → hạt sáng tụ thành chữ CHÚC MỪNG NĂM MỚI / 2027
+   · đếm ngược 01:00 làm tối cầu → 00:00 bừng sáng + pháo SALVO
+   · hạt sáng tụ thành chữ CHÚC MỪNG NĂM MỚI / 2027 → giữ 330s → tan rớt
+   · nhạc nền YouTube + tiếng phóng/nổ pháo Web Audio
    ============================================================ */
 (() => {
   "use strict";
@@ -24,6 +26,10 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* ====== MỐC THỜI GIAN & MÀU CHỮ — CHỈNH NHANH TẠI ĐÂY ====== */
+  const COUNTDOWN_SECONDS = 60;       // đếm ngược trước khi bắn pháo hoa (giây)
+  const COUNTDOWN_DIM = 0.78;         // độ tối phủ lên cầu lúc đếm ngược (0..1)
+  const LOOP_WITH_COUNTDOWN = false;  // false: hết CYCLE_END lặp lại phần pháo hoa + chữ
+  const DIM_FADE = 0.8;               // thời gian bừng sáng khi về 00:00 (giây)
   const SALVO_STEP = 0.42;            // giãn cách giữa các tên lửa mở màn (giây)
   const GATHER_START = 4.8;           // bắt đầu kéo hạt sáng tụ thành chữ
   const GATHER_END = 9.6;             // hạt tụ xong hoàn toàn thành chữ
@@ -34,8 +40,19 @@
   const SIDE_MAX = 4.4;               // nghỉ dài nhất giữa 2 pháo phụ (giây)
   const TEXT_GOLD = [255, 205, 84];   // màu vàng kim của số "2027"
   const TEXT_GREET = [255, 238, 246]; // màu trắng hồng của dòng chúc
+  const COUNTDOWN_CLOCK = [255, 240, 214]; // màu trắng ấm của đồng hồ mm:ss
+  const COUNTDOWN_DIGIT = [255, 190, 64];  // màu vàng kim của số lớn 10..1
   const TEXT_END = GATHER_END + TEXT_HOLD;  // bắt đầu tan chữ
   const CYCLE_END = TEXT_END + TEXT_FALL;   // hết vòng → tự chạy lại màn pháo mở màn
+
+  /* ====== NHẠC YOUTUBE & ÂM THANH PHÁO HOA — CHỈNH NHANH ====== */
+  const YOUTUBE_VIDEO_ID = "-NoDAWr6g9g"; // video nhạc nền ("Ngày Tết Quê Em - Nhạc Không Lời")
+  const MUSIC_TRIGGER = "at_zero";        // "at_zero" (ngay 00:00) | "after_text" (sau khi tụ chữ)
+  const MUSIC_VOLUME = 75;                // âm lượng YouTube 0..100
+  const MUSIC_LOOP = true;                // tự phát lại nếu video hết khi chữ còn hiện
+  const FIREWORK_VOLUME = 0.55;           // âm lượng tiếng pháo Web Audio
+  const SIDE_FIREWORK_SCALE = 0.7;        // giảm âm lượng pháo phụ hai bên / click tay
+  const ENABLE_COUNTDOWN_TICK = false;    // bật tiếng tíc-tắc đếm ngược
 
   /* RNG có seed để nền luôn giống nhau */
   function mulberry32(a){
@@ -376,7 +393,7 @@
      ============================================================ */
   const tcan = document.createElement("canvas");
   const tctx = tcan.getContext("2d", { willReadFrequently: true });
-  let textTargets = [];   // mỗi phần tử: { tx, ty, kind, block, sx, sy, delay, dur, arc, ph, sp }
+  let textTargets = [];   // mỗi phần tử: { tx, ty, kind, block, sx, sy, delay, dur, arc, ph, sp, ... }
 
   function buildTextTargets(){
     textTargets = [];
@@ -499,6 +516,183 @@
     textTargets = all;
   }
 
+  /* ============================================================
+     ĐẾM NGƯỢC: cache pixel đồng hồ / số lớn từ canvas ẩn (tcan/tctx)
+     ============================================================ */
+  const cdCache = new Map();   // key: chuỗi hiển thị ("01:00", "10"...) → { pts, cy, isClock }
+  let cdBurst = null;          // hiệu ứng bung tan hạt của số cuối khi về 00:00
+
+  function cdStr(sec){
+    return sec > 10
+      ? String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0")
+      : String(sec);
+  }
+
+  /* Lấy mẫu pixel cho một chuỗi đếm ngược; chỉ gọi khi đổi chuỗi hoặc resize() */
+  function buildCountdownTargets(str){
+    const portrait = W < 470;
+    const maxW = W - 34;
+    const topLimit = 24;
+    const bottomLimit = pylonTop - 26;
+    const availH = Math.max(120, bottomLimit - topLimit);
+    const cx = Math.round(W / 2);
+    const fontStack = '"Segoe UI", "Arial", "Tahoma", "Noto Sans", sans-serif';
+    const isClock = str.indexOf(":") >= 0;
+
+    tcan.width = W;
+    tcan.height = H;
+    tctx.clearRect(0, 0, W, H);
+    tctx.fillStyle = "#ffffff";
+    tctx.textAlign = "center";
+    tctx.textBaseline = "middle";
+
+    // Đồng hồ mm:ss nhỏ hơn số lớn 10..1
+    let size = isClock ? Math.min(W * 0.27, availH * 0.46) : Math.min(W * 0.46, availH * 0.66);
+    tctx.font = `900 ${Math.round(size)}px ${fontStack}`;
+    const w = tctx.measureText(str).width;
+    if(w > maxW) size *= maxW / w;
+    size = Math.max(12, Math.floor(size));
+    const cy = Math.round(topLimit + availH * (isClock ? 0.40 : 0.46));
+    tctx.font = `900 ${size}px ${fontStack}`;
+    tctx.fillText(str, cx, cy);
+
+    const img = tctx.getImageData(0, 0, W, H).data;
+    const sample = (st) => {
+      const out = [];
+      for(let yy0 = 0; yy0 < H; yy0 += st){
+        const yEnd = Math.min(H, yy0 + st);
+        for(let xx0 = 0; xx0 < W; xx0 += st){
+          const xEnd = Math.min(W, xx0 + st);
+          let hit = false;
+          for(let yy = yy0; yy < yEnd && !hit; yy++){
+            for(let xx = xx0; xx < xEnd; xx++){
+              if(img[(yy * W + xx) * 4 + 3] > 110){ hit = true; break; }
+            }
+          }
+          if(hit) out.push({ x: xx0 + (st >> 1), y: yy0 + (st >> 1), block: 2 });
+        }
+      }
+      return out;
+    };
+
+    let step = isClock ? (portrait ? 3 : 4) : (portrait ? 4 : 5);
+    let block = isClock ? 2 : (portrait ? 3 : 4);
+    let pts = sample(step);
+    let guard = 0;
+    while(pts.length > 2600 && guard++ < 4){
+      step += 1;
+      block = Math.min(block + 1, step);
+      pts = sample(step);
+    }
+    for(let i = 0; i < pts.length; i++){
+      pts[i].block = block;
+      pts[i].ph = (i * 2.399963) % 6.283;
+      pts[i].sp = 1.6 + ((i * 0.618) % 1) * 2.2;
+    }
+    return { pts, cy, isClock };
+  }
+
+  /* Vẽ đồng hồ đếm ngược vào buffer dust (hưởng bloom #glow + phản chiếu nước) */
+  function drawCountdown(){
+    const sec = Math.max(1, Math.ceil(countdownLeft));
+    const str = cdStr(sec);
+    let entry = cdCache.get(str);
+    if(!entry){
+      entry = buildCountdownTargets(str);
+      cdCache.set(str, entry);
+    }
+    const pts = entry.pts;
+    const isClock = entry.isClock;
+    const pop = Math.exp(-Math.max(0, envT - cdPopT) * 9);   // bung sáng nhẹ khi đổi số
+    const cx = Math.round(W / 2);
+
+    for(let i = 0; i < pts.length; i++){
+      const p = pts[i];
+      let r, g, b, br;
+      if(isClock){
+        // Trắng ấm / vàng nhạt, nhấp nháy nhẹ
+        br = 0.86 + 0.14 * Math.sin(envT * 2.2 + p.ph);
+        r = COUNTDOWN_CLOCK[0] * br;
+        g = COUNTDOWN_CLOCK[1] * br;
+        b = COUNTDOWN_CLOCK[2] * br;
+      }else{
+        // Vàng kim pha đỏ / trắng, sáng rực + bung nhẹ mỗi lần nhảy giây
+        br = (0.95 + 0.18 * Math.sin(envT * 3.0 + p.ph)) * (1 + 0.35 * pop);
+        let c = COUNTDOWN_DIGIT;
+        const mix = ((i * 37) % 100) / 100;
+        if(mix < 0.16) c = [255, 120, 78];
+        else if(mix > 0.88) c = [255, 246, 226];
+        r = c[0] * br; g = c[1] * br; b = c[2] * br;
+      }
+      if(r > 255) r = 255;
+      if(g > 255) g = 255;
+      if(b > 255) b = 255;
+      r |= 0; g |= 0; b |= 0;
+      const bs = p.block;
+      const x0 = Math.round(p.x - bs / 2);
+      const y0 = Math.round(p.y - bs / 2);
+      for(let dy = 0; dy < bs; dy++){
+        for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, r, g, b);
+      }
+      // Tia lấp lánh thưa trên từng hạt
+      const s = Math.sin(envT * p.sp + p.ph);
+      if(s > 0){
+        const s2 = s * s, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
+        const blink = s16 * s4 * s2; // s^22
+        if(blink > 0.42) cross(p.x, p.y, blink * (isClock ? 0.9 : 1.05));
+      }
+    }
+    // Tia bung sáng ở tâm số lớn khi đổi giây
+    if(!isClock && pop > 0.2) cross(cx, entry.cy, 1.5 + 1.7 * pop);
+  }
+
+  /* Tạo hiệu ứng bung tan hạt của số cuối khi về 00:00 */
+  function spawnCountdownBurst(entry){
+    const cx = W / 2, cy = entry.cy;
+    const pts = entry.pts;
+    const vx = new Float32Array(pts.length), vy = new Float32Array(pts.length);
+    for(let i = 0; i < pts.length; i++){
+      const dx = pts[i].x - cx, dy = pts[i].y - cy;
+      const ang = Math.atan2(dy, dx) + R(-0.5, 0.5);
+      const sp = R(0.8, 2.2);
+      vx[i] = Math.cos(ang) * (Math.abs(dx) + 26 * S) * sp;
+      vy[i] = Math.sin(ang) * (Math.abs(dy) + 20 * S) * sp - R(8, 26) * S;
+    }
+    cdBurst = { pts, vx, vy, t0: envT, cx, cy, dur: 0.7 };
+  }
+
+  /* Vẽ hiệu ứng bung tan số cuối (chạy đầu pha show) */
+  function drawCountdownBurst(){
+    const age = envT - cdBurst.t0;
+    if(age > cdBurst.dur){ cdBurst = null; return; }
+    const k = age / cdBurst.dur;
+    const e = 1 - Math.pow(1 - k, 3);
+    const fade = 1 - k;
+    const pts = cdBurst.pts;
+    for(let i = 0; i < pts.length; i++){
+      const p = pts[i];
+      const x = p.x + cdBurst.vx[i] * e;
+      const y = p.y + cdBurst.vy[i] * e + 30 * S * k * k;
+      const br = fade * (0.9 + 0.2 * Math.sin(envT * 20 + p.ph));
+      const c = ((i * 37) % 100) < 30 ? [255, 150, 90] : [255, 226, 150];
+      let r = c[0] * br, g = c[1] * br, b = c[2] * br;
+      if(r > 255) r = 255;
+      if(g > 255) g = 255;
+      if(b > 255) b = 255;
+      r |= 0; g |= 0; b |= 0;
+      if(k < 0.4){
+        const bs = p.block;
+        const x0 = Math.round(x - bs / 2), y0 = Math.round(y - bs / 2);
+        for(let dy = 0; dy < bs; dy++){
+          for(let dx = 0; dx < bs; dx++) putDust(x0 + dx, y0 + dy, r, g, b);
+        }
+      }else{
+        putDust(Math.round(x), Math.round(y), r, g, b);
+      }
+    }
+    cross(cdBurst.cx, cdBurst.cy, 3.2 * (1 - k));
+  }
+
   /* ---------- Tên lửa ---------- */
   const rockets = [];
   const bursts = [];
@@ -516,6 +710,8 @@
       cfg: cfg || {},
       t0: showT,
     });
+    // Tiếng phóng tên lửa (nhỏ hơn với pháo phụ / click tay)
+    playLaunchSound(rise, (cfg && cfg.big === false) ? SIDE_FIREWORK_SCALE : 1);
   }
 
   function drawRocket(r){
@@ -610,6 +806,8 @@
       }
     }
     bursts.push(b);
+    // Tiếng pháo nổ (pháo lớn trầm hơn pháo nhỏ / click tay)
+    playBurstSound(cfg);
   }
 
   function drawBurst(b){
@@ -843,7 +1041,7 @@
      KỊCH BẢN PHÁO HOA
      0s → ~4.5s: loạt pháo mở màn
      ~4.8s → ~9.6s: hạt sáng tụ thành chữ CHÚC MỪNG NĂM MỚI / 2027
-     sau 10s: giữ chữ + pháo phụ hai bên cánh
+     sau 10s: giữ chữ + pháo phụ hai bên cánh; giữ 330s rồi tan rớt
      ============================================================ */
   const SALVO = [
     { x: 0.50, y: 0.34, rise: 1.35, pal: "gold",    big: true,  power: 1.00 },
@@ -856,29 +1054,394 @@
     { x: 0.50, y: 0.40, rise: 1.55, pal: "gold",    big: true,  power: 0.95 },
   ];
 
+  /* ---------- Trạng thái & thời gian ---------- */
+  let phase = "countdown";          // "countdown" | "show"
+  let envT = 0;                     // thời gian môi trường: sao, xe, nước luôn chạy
+  let countdownLeft = COUNTDOWN_SECONDS;
+  let dimAlpha = COUNTDOWN_DIM;     // độ tối phủ lên cầu
+  let dimFade = 0;                  // tiến độ bừng sáng 0..1 sau 00:00
+  let cdPopT = 0;                   // mốc envT lần đổi số gần nhất (bung sáng nhẹ)
+  let cdLastSec = COUNTDOWN_SECONDS;
+
   let showT = 0, last = performance.now(), paused = false;
   let salvoIdx = 0, nextSide = SIDE_START;
 
-  function resetShow(){
-    rockets.length = 0;
-    bursts.length = 0;
-    showT = 0;
-    last = performance.now();
-    salvoIdx = 0;
-    nextSide = SIDE_START;
+  /* ============================================================
+     NHẠC NỀN YOUTUBE (IFrame Player API)
+     ============================================================ */
+  const HINT_UNLOCK = "Chạm màn hình để bật nhạc & tiếng pháo hoa 🔊";
+  const HINT_FIRE = "Chạm vào bầu trời để bắn pháo hoa ✨";
+
+  let ytPlayer = null, ytReady = false, ytPlaying = false;
+  let ytPriming = false, ytPrimed = false, ytError = false;
+  let musicStarted = false, pendingMusicStart = false;
+  let soundEnabled = true;
+  let musicVolCur = 0;
+
+  window.onYouTubeIframeAPIReady = function(){
+    if(!window.YT || !window.YT.Player) return;
+    try{
+      ytPlayer = new YT.Player("yt-player", {
+        width: "1", height: "1",
+        videoId: YOUTUBE_VIDEO_ID,
+        playerVars: {
+          autoplay: 0, controls: 0, disablekb: 1, fs: 0,
+          playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3,
+        },
+        events: {
+          onReady: onYtReady,
+          onStateChange: onYtState,
+          onError: onYtError,
+        },
+      });
+    }catch(e){ ytError = true; }
+  };
+
+  function onYtReady(){
+    ytReady = true;
+    try{
+      ytPlayer.setVolume(0);
+      if(soundEnabled) ytPlayer.unMute(); else ytPlayer.mute();
+    }catch(e){}
+    if(pendingMusicStart && phase === "show"){
+      pendingMusicStart = false;
+      startMusic();
+    }
   }
 
-  /* Hết vòng (chữ đã tan rớt xong): chạy lại từ đầu, không đụng tới clock của frame */
+  function onYtState(ev){
+    if(!window.YT) return;
+    const st = ev.data;
+    if(st === YT.PlayerState.PLAYING){
+      if(ytPriming){
+        // Mồi autoplay xong lúc đếm ngược → tạm dừng ngay, không phát tiếng sớm
+        ytPriming = false;
+        ytPrimed = true;
+        try{
+          ytPlayer.pauseVideo();
+          ytPlayer.seekTo(0, true);
+          ytPlayer.setVolume(0);
+          if(soundEnabled) ytPlayer.unMute(); else ytPlayer.mute();
+        }catch(e){}
+        return;
+      }
+      ytPlaying = true;
+    }else if(st === YT.PlayerState.PAUSED){
+      ytPlaying = false;
+    }else if(st === YT.PlayerState.ENDED){
+      ytPlaying = false;
+      if(MUSIC_LOOP && phase === "show" && musicStarted){
+        try{
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+        }catch(e){}
+      }
+    }
+  }
+
+  function onYtError(){
+    ytError = true;   // mất mạng / bị chặn nhúng / chặn quảng cáo → bỏ qua, hiệu ứng vẫn chạy
+  }
+
+  /* Mồi autoplay trong lúc đếm ngược: mute → play → khi PLAYING thì pause + seekTo(0) */
+  function primeYouTube(){
+    if(!ytReady || !ytPlayer || ytError || phase !== "countdown" || ytPriming || ytPrimed) return;
+    try{
+      ytPriming = true;
+      ytPlayer.mute();
+      ytPlayer.playVideo();
+    }catch(e){ ytPriming = false; }
+  }
+
+  function startMusic(){
+    if(musicStarted) return;
+    musicStarted = true;
+    if(!ytReady || !ytPlayer || ytError){
+      pendingMusicStart = true;
+      return;
+    }
+    try{
+      ytPriming = false;
+      ytPrimed = false;
+      musicVolCur = 0;
+      ytPlayer.seekTo(0, true);
+      ytPlayer.setVolume(0);
+      if(soundEnabled) ytPlayer.unMute(); else ytPlayer.mute();
+      ytPlayer.playVideo();
+    }catch(e){}
+  }
+
+  function stopMusic(resetToStart){
+    musicStarted = false;
+    pendingMusicStart = false;
+    ytPriming = false;
+    ytPrimed = false;
+    musicVolCur = 0;
+    if(ytReady && ytPlayer){
+      try{
+        ytPlayer.pauseVideo();
+        if(resetToStart) ytPlayer.seekTo(0, true);
+        ytPlayer.setVolume(0);
+      }catch(e){}
+    }
+  }
+
+  /* ============================================================
+     WEB AUDIO: TIẾNG PHÓNG & NỔ PHÁO HOA (không cần file mp3)
+     ============================================================ */
+  let audioCtx = null, masterGain = null, sfxBus = null, noiseBuf = null;
+  let audioUnlocked = false;
+
+  function ensureAudio(){
+    if(audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    try{
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = soundEnabled ? FIREWORK_VOLUME : 0;
+      masterGain.connect(audioCtx.destination);
+      sfxBus = audioCtx.createGain();
+      sfxBus.gain.value = 1;
+      sfxBus.connect(masterGain);
+      // Buffer nhiễu trắng 1 giây dùng chung
+      const len = Math.floor(audioCtx.sampleRate * 1.0);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for(let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    }catch(e){ audioCtx = null; }
+  }
+
+  function canPlaySfx(){
+    return !!(audioCtx && audioCtx.state === "running" && soundEnabled && noiseBuf);
+  }
+
+  /* Ngắt gọn âm pháo đang phát (dùng cho nút phát lại) */
+  function cutFireworkSound(){
+    if(!audioCtx || !sfxBus) return;
+    const t = audioCtx.currentTime;
+    sfxBus.gain.cancelScheduledValues(t);
+    sfxBus.gain.setValueAtTime(0, t);
+  }
+  function restoreSfxBus(){
+    if(!audioCtx || !sfxBus) return;
+    const t = audioCtx.currentTime;
+    sfxBus.gain.cancelScheduledValues(t);
+    sfxBus.gain.setValueAtTime(1, t);
+  }
+
+  /* Tiếng phóng tên lửa: nhiễu trắng qua bandpass quét tần số tăng dần */
+  function playLaunchSound(rise, scale){
+    if(!canPlaySfx()) return;
+    try{
+      restoreSfxBus();
+      const t = audioCtx.currentTime;
+      const sc = (scale == null ? 1 : scale) * (0.85 + 0.15 * Math.min(1, 1.4 / Math.max(0.5, rise)));
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.value = 4;
+      bp.frequency.setValueAtTime(320, t);
+      bp.frequency.exponentialRampToValueAtTime(1900, t + Math.max(0.2, rise * 0.92));
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16 * sc, t + 0.05);
+      g.gain.setValueAtTime(0.16 * sc, t + Math.max(0.06, rise * 0.75));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.2, rise));
+      src.connect(bp); bp.connect(g); g.connect(sfxBus);
+      src.start(t); src.stop(t + Math.max(0.25, rise) + 0.05);
+    }catch(e){}
+  }
+
+  /* Tiếng pháo nổ: sub-bass hạ tần + noise lowpass + đuôi lách tách rơi hạt */
+  function playBurstSound(cfg){
+    if(!canPlaySfx()) return;
+    cfg = cfg || {};
+    const big = cfg.big !== false;
+    const power = cfg.power != null ? cfg.power : (big ? 1 : 0.6);
+    const sc = (big ? 1 : SIDE_FIREWORK_SCALE) * (0.6 + 0.4 * Math.min(1.2, power));
+    try{
+      restoreSfxBus();
+      const t = audioCtx.currentTime;
+      // 1) Tiếng nổ trầm: noise qua lowpass
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(big ? 1400 : 1800, t);
+      lp.frequency.exponentialRampToValueAtTime(big ? 140 : 260, t + (big ? 0.55 : 0.3));
+      const g = audioCtx.createGain();
+      const peak = (big ? 0.75 : 0.42) * sc;
+      const dec = big ? 0.85 : 0.45;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      src.connect(lp); lp.connect(g); g.connect(sfxBus);
+      src.start(t); src.stop(t + dec + 0.05);
+
+      // 2) Sub-bass hạ tần nhanh
+      const sub = audioCtx.createOscillator();
+      const sg = audioCtx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(big ? 96 : 130, t);
+      sub.frequency.exponentialRampToValueAtTime(big ? 38 : 55, t + (big ? 0.4 : 0.25));
+      sg.gain.setValueAtTime(0.0001, t);
+      sg.gain.exponentialRampToValueAtTime((big ? 0.55 : 0.3) * sc, t + 0.015);
+      sg.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 0.55 : 0.3));
+      sub.connect(sg); sg.connect(sfxBus);
+      sub.start(t); sub.stop(t + 0.65);
+
+      // 3) Đuôi lách tách rơi hạt nhẹ
+      const nTicks = big ? 9 : 4;
+      const tailLen = big ? 1.3 : 0.6;
+      for(let i = 0; i < nTicks; i++){
+        const tt = t + 0.18 + Math.random() * tailLen;
+        const tk = audioCtx.createBufferSource();
+        tk.buffer = noiseBuf;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 2800 + Math.random() * 2500;
+        const tg = audioCtx.createGain();
+        const tv = (0.05 + Math.random() * 0.07) * sc;
+        tg.gain.setValueAtTime(0.0001, tt);
+        tg.gain.exponentialRampToValueAtTime(tv, tt + 0.006);
+        tg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.05 + Math.random() * 0.05);
+        tk.connect(hp); hp.connect(tg); tg.connect(sfxBus);
+        tk.start(tt); tk.stop(tt + 0.14);
+      }
+    }catch(e){}
+  }
+
+  /* Tiếng tíc-tắc đếm ngược (mặc định tắt) */
+  function playTick(high){
+    if(!ENABLE_COUNTDOWN_TICK || !canPlaySfx()) return;
+    try{
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.value = high ? 1040 : 720;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(g); g.connect(sfxBus);
+      o.start(t); o.stop(t + 0.09);
+    }catch(e){}
+  }
+
+  /* Mở khóa âm thanh ở lần tương tác đầu tiên: Web Audio + mồi YouTube */
+  function unlockAudio(){
+    ensureAudio();
+    if(audioCtx && audioCtx.state === "suspended"){
+      audioCtx.resume().catch(() => {});
+    }
+    if(!audioUnlocked){
+      audioUnlocked = true;
+      hideHint();
+    }
+    if(phase === "countdown"){
+      primeYouTube();
+    }else if(musicStarted && ytReady && ytPlayer && !ytPlaying && !paused){
+      // Nếu lúc 00:00 bị chặn autoplay thì phát lại khi có chạm
+      try{ ytPlayer.playVideo(); }catch(e){}
+    }
+  }
+
+  /* ============================================================
+     CHUYỂN PHA & VÒNG LẶP
+     ============================================================ */
+  /* Hết vòng (chữ đã tan rớt xong): lặp lại phần pháo hoa + chữ (không đếm ngược lại) */
   function restartCycle(){
     rockets.length = 0;
     bursts.length = 0;
     showT = 0;
     salvoIdx = 0;
     nextSide = SIDE_START;
+    musicStarted = false;
+    if(MUSIC_TRIGGER === "at_zero") startMusic();
   }
 
+  /* Quay về pha đếm ngược từ COUNTDOWN_SECONDS */
+  function enterCountdown(){
+    rockets.length = 0;
+    bursts.length = 0;
+    cdBurst = null;
+    phase = "countdown";
+    countdownLeft = COUNTDOWN_SECONDS;
+    cdLastSec = COUNTDOWN_SECONDS;
+    cdPopT = envT;
+    showT = 0;
+    salvoIdx = 0;
+    nextSide = SIDE_START;
+    dimAlpha = COUNTDOWN_DIM;
+    dimFade = 0;
+    stopMusic(true);
+    updateSkipVisibility();
+    if(!audioUnlocked) showHint(HINT_UNLOCK, 0);
+    else hideHint();
+  }
+
+  /* Về 00:00: bung hạt số cuối → bừng sáng cầu → bắn SALVO + phát nhạc */
+  function startShow(){
+    const entry = cdCache.get(cdStr(Math.max(1, cdLastSec)));
+    if(entry) spawnCountdownBurst(entry);
+    phase = "show";
+    showT = 0;
+    salvoIdx = 0;
+    nextSide = SIDE_START;
+    dimFade = 0;
+    dimAlpha = COUNTDOWN_DIM;
+    if(MUSIC_TRIGGER === "at_zero") startMusic();
+    updateSkipVisibility();
+    hintAfterZero();
+  }
+
+  function skipCountdown(){
+    if(phase !== "countdown") return;
+    cdLastSec = Math.max(1, Math.ceil(countdownLeft));
+    countdownLeft = 0;
+    startShow();
+  }
+
+  /* ============================================================
+     VÒNG LẶP CHÍNH
+     ============================================================ */
   function update(dt){
+    envT += dt;
+
+    /* ---------- PHA ĐẾM NGƯỢC: chỉ chạy đồng hồ, chưa bắn pháo ---------- */
+    if(phase === "countdown"){
+      const prevSec = Math.max(1, Math.ceil(countdownLeft));
+      countdownLeft -= dt;
+      if(countdownLeft <= 0){
+        countdownLeft = 0;
+        cdLastSec = prevSec;
+        startShow();
+      }else{
+        const nowSec = Math.max(1, Math.ceil(countdownLeft));
+        if(nowSec !== prevSec){
+          cdLastSec = nowSec;
+          cdPopT = envT;
+          if(ENABLE_COUNTDOWN_TICK) playTick(nowSec <= 10);
+        }
+      }
+      dimAlpha = COUNTDOWN_DIM;
+      return;   // khóa bắn pháo hoa sớm khi đang đếm ngược
+    }
+
+    /* ---------- PHA PHÁO HOA + CHỮ ---------- */
     showT += dt;
+
+    // Bừng sáng dần toàn bộ đèn cầu sau 00:00
+    if(dimAlpha > 0){
+      dimFade = Math.min(1, dimFade + dt / DIM_FADE);
+      dimAlpha = COUNTDOWN_DIM * Math.pow(1 - dimFade, 1.6);
+      if(dimFade >= 1) dimAlpha = 0;
+    }
+
+    // Nếu chọn phát nhạc sau khi chữ tụ xong
+    if(MUSIC_TRIGGER === "after_text" && !musicStarted && showT >= GATHER_END) startMusic();
 
     // Loạt pháo mở màn (0s → ~4.5s)
     while(salvoIdx < SALVO.length && showT >= 0.1 + salvoIdx * SALVO_STEP){
@@ -916,8 +1479,11 @@
       if(b.age > maxAge) bursts.splice(i, 1);
     }
 
-    // Chữ đã giữ đủ lâu và tan rớt xong → tự chạy lại màn pháo mở màn
-    if(showT >= CYCLE_END) restartCycle();
+    // Chữ đã giữ đủ lâu và tan rớt xong → lặp lại (hoặc về đếm ngược nếu bật tùy chọn)
+    if(showT >= CYCLE_END){
+      if(LOOP_WITH_COUNTDOWN) enterCountdown();
+      else restartCycle();
+    }
   }
 
   function render(){
@@ -926,26 +1492,39 @@
     sctx.globalAlpha = 1;
     sctx.drawImage(baseC, 0, 0);
 
-    // 2) Sao nhấp nháy
-    drawTwinkleStars(showT);
+    // 2) Sao nhấp nháy (envT luôn chạy kể cả lúc đếm ngược)
+    drawTwinkleStars(envT);
 
-    // 3) Xoá buffer dust rồi vẽ tên lửa + pháo hoa + chữ tụ
+    // 3) Xe chạy trên cầu (envT luôn chạy)
+    drawTraffic(envT);
+
+    // 4) Làm tối nền cầu khi đếm ngược / đang bừng sáng — nằm DƯỚI lớp dust
+    if(dimAlpha > 0.002){
+      sctx.fillStyle = "rgba(3,4,8," + dimAlpha.toFixed(3) + ")";
+      sctx.fillRect(0, 0, W, H);
+    }
+
+    // 5) Buffer dust: pháo hoa + chữ (show) hoặc đồng hồ đếm ngược (countdown)
     dust.fill(0);
-    for(const r of rockets) drawRocket(r);
-    for(const b of bursts) drawBurst(b);
-    drawText(showT);
+    if(phase === "show"){
+      for(const r of rockets) drawRocket(r);
+      for(const b of bursts) drawBurst(b);
+      drawText(showT);
+      if(cdBurst) drawCountdownBurst();
+    }else{
+      drawCountdown();
+    }
 
-    // 4) Cộng dust lên cảnh (additive) + lớp glow
+    // 6) Cộng dust lên cảnh (additive) + lớp glow
     dctx.putImageData(dustImg, 0, 0);
     sctx.globalCompositeOperation = "lighter";
     sctx.drawImage(dustC, 0, 0);
     sctx.globalCompositeOperation = "source-over";
 
-    // 5) Xe + mặt nước phản chiếu
-    drawTraffic(showT);
-    drawWater(showT);
+    // 7) Mặt nước phản chiếu (gồm nền đã làm tối + dust sáng)
+    drawWater(envT);
 
-    // 6) Lớp bloom
+    // 8) Lớp bloom
     gctx.clearRect(0, 0, W, H);
     gctx.drawImage(dustC, 0, 0);
   }
@@ -954,6 +1533,16 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+
+    // Fade âm lượng nhạc YouTube lên MUSIC_VOLUME (~1 giây)
+    if(ytReady && ytPlayer && musicStarted && !paused && phase === "show"){
+      const target = soundEnabled ? MUSIC_VOLUME : 0;
+      if(musicVolCur < target){
+        musicVolCur = Math.min(target, musicVolCur + (MUSIC_VOLUME / 1.0) * dt);
+        try{ ytPlayer.setVolume(Math.round(musicVolCur)); }catch(e){}
+      }
+    }
+
     if(paused) return;
     update(dt);
     render();
@@ -984,7 +1573,9 @@
     buildBase();
     buildStars();
     buildTextTargets();
-    resetShow();
+    // Dựng lại cache số đếm ngược theo kích thước mới; GIỮ NGUYÊN phase / countdownLeft / nhạc
+    cdCache.clear();
+    cdLastSec = Math.max(1, Math.ceil(countdownLeft));
     render();
   }
 
@@ -994,32 +1585,111 @@
     resizeTimer = setTimeout(resize, 150);
   });
 
-  /* ---------- Điều khiển ---------- */
+  /* ============================================================
+     ĐIỀU KHIỂN: skip / sound / replay / pause / hint
+     ============================================================ */
   const pauseBtn = document.getElementById("pauseBtn");
-  pauseBtn.addEventListener("click", () => {
-    paused = !paused;
-    pauseBtn.textContent = paused ? "▶" : "❚❚";
-    pauseBtn.title = paused ? "Phát tiếp" : "Tạm dừng";
-    pauseBtn.setAttribute("aria-label", pauseBtn.title);
-  });
-  document.getElementById("replayBtn").addEventListener("click", () => {
-    paused = false;
-    pauseBtn.textContent = "❚❚";
-    pauseBtn.title = "Tạm dừng";
-    pauseBtn.setAttribute("aria-label", "Tạm dừng");
-    resetShow();
-    render();
-  });
-
-  /* Chạm / click vào bầu trời để bắn thêm pháo hoa (không ảnh hưởng chữ) */
+  const replayBtn = document.getElementById("replayBtn");
+  const skipBtn = document.getElementById("skipBtn");
+  const soundBtn = document.getElementById("soundBtn");
   const hint = document.getElementById("hint");
   let hintTimer = 0;
+
+  function showHint(text, autoHideMs){
+    hint.textContent = text;
+    hint.classList.add("show");
+    clearTimeout(hintTimer);
+    if(autoHideMs) hintTimer = setTimeout(() => hint.classList.remove("show"), autoHideMs);
+  }
   function hideHint(){
     hint.classList.remove("show");
     clearTimeout(hintTimer);
   }
+  function updateSkipVisibility(){
+    if(phase === "countdown") skipBtn.classList.remove("hide");
+    else skipBtn.classList.add("hide");
+  }
+  function hintAfterZero(){
+    if(!audioUnlocked){
+      showHint(HINT_UNLOCK, 0);          // vẫn nhắc nhẹ mở khóa âm thanh
+    }else{
+      showHint(HINT_FIRE, 4500);         // đổi sang gợi ý bắn pháo rồi tự ẩn
+    }
+  }
+
+  function applySoundState(){
+    soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+    soundBtn.title = soundEnabled ? "Tắt âm thanh" : "Bật âm thanh";
+    soundBtn.setAttribute("aria-label", soundBtn.title);
+    // Web Audio
+    if(masterGain && audioCtx){
+      const t = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(t);
+      masterGain.gain.setTargetAtTime(soundEnabled ? FIREWORK_VOLUME : 0, t, 0.02);
+    }
+    // YouTube
+    if(ytReady && ytPlayer){
+      try{
+        if(soundEnabled){
+          ytPlayer.unMute();
+          if(musicStarted && !paused){ musicVolCur = 0; ytPlayer.setVolume(0); }
+        }else{
+          ytPlayer.mute();
+        }
+      }catch(e){}
+    }
+  }
+
+  /* Nút bỏ qua đếm ngược: chỉ có tác dụng khi đang đếm ngược */
+  skipBtn.addEventListener("click", () => {
+    unlockAudio();
+    if(phase !== "countdown") return;
+    skipCountdown();
+  });
+
+  /* Nút âm thanh: bật/tắt đồng thời Web Audio pháo hoa + nhạc YouTube */
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    unlockAudio();
+    applySoundState();
+  });
+
+  /* Nút phát lại: luôn quay về đếm ngược 01:00 */
+  replayBtn.addEventListener("click", () => {
+    unlockAudio();
+    paused = false;
+    pauseBtn.textContent = "❚❚";
+    pauseBtn.title = "Tạm dừng";
+    pauseBtn.setAttribute("aria-label", "Tạm dừng");
+    cutFireworkSound();       // ngắt gọn âm pháo đang phát
+    enterCountdown();         // về đếm ngược + dừng nhạc (stopMusic bên trong)
+    last = performance.now();
+    render();
+  });
+
+  /* Nút tạm dừng: dừng đồng bộ hoạt ảnh + Web Audio + nhạc YouTube */
+  pauseBtn.addEventListener("click", () => {
+    unlockAudio();
+    paused = !paused;
+    pauseBtn.textContent = paused ? "▶" : "❚❚";
+    pauseBtn.title = paused ? "Phát tiếp" : "Tạm dừng";
+    pauseBtn.setAttribute("aria-label", pauseBtn.title);
+    if(paused){
+      if(audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
+      if(ytReady && ytPlayer){ try{ ytPlayer.pauseVideo(); }catch(e){} }
+    }else{
+      if(audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      if(phase === "show" && musicStarted && ytReady && ytPlayer){
+        try{ ytPlayer.playVideo(); }catch(e){}
+      }
+    }
+  });
+
+  /* Chạm / click: đếm ngược chỉ để mở khóa âm thanh; pha show mới bắn thêm pháo hoa */
   window.addEventListener("pointerdown", (e) => {
     if(e.target.closest && e.target.closest(".controls")) return;
+    unlockAudio();
+    if(phase === "countdown") return;   // khóa bắn pháo sớm
     hideHint();
     if(paused) return;
     const x = clamp((e.clientX / window.innerWidth) * W, W * 0.08, W * 0.92);
@@ -1029,7 +1699,8 @@
   });
 
   resize();
-  hintTimer = setTimeout(() => hint.classList.add("show"), 600);
-  setTimeout(hideHint, 7000);
+  updateSkipVisibility();
+  applySoundState();
+  if(!audioUnlocked) showHint(HINT_UNLOCK, 0);
   requestAnimationFrame((t) => { last = t; frame(t); });
 })();
